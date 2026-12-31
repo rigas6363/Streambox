@@ -6,7 +6,7 @@
 <title>StreamBox</title>
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-body{font-family:-apple-system,sans-serif;margin:0;overflow:hidden;color:#eee;background:radial-gradient(circle at 85% 10%,#2a1150,transparent 50%),radial-gradient(circle at 10% 100%,#3a1a0c,transparent 45%),#050507 fixed}
+body{font-family:-apple-system,sans-serif;margin:0;overflow:hidden;color:#eee;background:repeating-linear-gradient(45deg,#0000 0 90px,#ffffff08 90px 150px,#0006 150px 156px),radial-gradient(circle at 80% 0,#3b1673,transparent 55%),radial-gradient(circle at 0 100%,#53200f,transparent 50%),#09080d fixed}
 [hidden]{display:none!important}
 button,input,textarea,select{box-sizing:border-box;font:14px -apple-system,sans-serif;padding:9px 12px;border:0;border-radius:10px;background:#1c1c22;color:#eee}
 .an{background:#6c2bd9}
@@ -65,6 +65,14 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .dlg{position:absolute;inset:0;z-index:8;background:#000b;display:flex;align-items:center;justify-content:center}
 .dlg>div{background:#1f1d27;border-radius:20px;padding:18px;width:320px}
 .dlg button{width:48%;margin:1%}
+#opt:not([hidden]){display:flex;flex-direction:column}
+#opt h3 .ver{margin-inline-start:auto;font-weight:400;font-size:13px}
+#opt h3 img{width:34px;height:34px;border-radius:8px}
+#ebody{flex:1;min-height:0;display:grid;grid-template-columns:36% 1fr;gap:12px}
+#emenu,#ewahl{overflow:auto;background:#0007;border-radius:14px;padding:4px 14px}
+#emenu button,#ewahl button{display:block;width:100%;margin:0;padding:14px 4px;text-align:start;background:none;border-radius:0;border-bottom:1px solid #fff2;font-weight:600}
+#emenu button{border-color:#6c2bd9}
+#emenu button.an,#ewahl button.an{color:#b98cff}
 </style>
 <style id="cue"></style>
 <div id="root">
@@ -93,7 +101,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
     </div>
     <div>
       <button onclick="auf(server);zeigeListen()"><svg viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/></svg><span data-i="server"></span></button>
-      <button onclick="auf(opt)"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4"/></svg><span data-i="einst"></span></button>
+      <button onclick="auf(opt);einstellungen()"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4"/></svg><span data-i="einst"></span></button>
     </div>
   </div>
 </div>
@@ -121,19 +129,8 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <div class="fuss"><div>ID: <b id="mac2"></b> · Key: <b id="key2"></b></div><div>
 <button onclick="fragen()" data-i="neu"></button> <label><span data-i="startpl"></span> <input type="checkbox" id="sop" onchange="setze('sop', this.checked ? '1' : '')"></label></div></div>
 <p data-i="haftung"></p></div>
-<div id="opt" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="einst"></span></h3>
-    <label><span data-i="sprache"></span> <select id="sp" onchange="sprache(this.value)">
-      <option value="de">Deutsch</option><option value="en">English</option>
-      <option value="tr">Türkçe</option><option value="ar">العربية</option>
-      <option value="el">Ελληνικά</option>
-    </select></label>
-    <label><span data-i="unter"></span> <select id="ut" onchange="untertitel(this.value)">
-      <option value="80" data-i="klein"></option><option value="100" data-i="mittel"></option><option value="150" data-i="gross"></option>
-    </select></label>
-    <button onclick="cacheLeeren()" data-i="cache"></button>
-    <button onclick="verlaufLeeren()" data-i="verlauf"></button>
-  </div>
-
+<div id="opt" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="einst"></span><span class="ver">V1.0</span><img src="icon.png" alt=""></h3>
+<div id="ebody"><div id="emenu"></div><div id="ewahl"></div></div></div>
 <div id="suche" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="asuche"></span><input id="q" oninput="suchen()"></h3>
 <div id="sbody"><div id="reiter"></div><div id="treffer"></div></div></div>
 <div id="frage" class="dlg" hidden><div><b data-i="ftitel"></b><p data-i="ftext"></p><button onclick="frage.hidden=true" data-i="ab"></button><button class="an" onclick="frage.hidden=true;laden()" data-i="neu"></button></div></div>
@@ -150,12 +147,14 @@ const L = {
 };
 const hole = (k, d) => localStorage.getItem(k) || d;
 const setze = (k, x) => localStorage.setItem(k, x);
-let lang = hole('lang', 'de');
+let lang = ['fr','it'].includes(hole('lang')) ? 'de' : hole('lang', 'de');
 const T = k => L[lang][K.indexOf(k)];
 let sender = [], art = 'live', wahl = '', n = 200, akt = null;
 let fav = JSON.parse(hole('fav', '[]'));
 const wert = (z, f) => (z.match(new RegExp(f + '="([^"]*)"')) || [])[1] || '';
-const basis = () => sender.filter(x => x.art === art);
+const liest = k => JSON.parse(hole(k, '[]'));
+const adult = g => /xxx|adult|18\+/i.test(g);
+const basis = () => sender.filter(x => x.art === art && !liest('versteckt').includes(x.gruppe) && !(hole('pin') && adult(x.gruppe)));
 const datum = d => d.toLocaleDateString(lang);
 const auf = p => { [server, opt, suche, prof].forEach(x => x.hidden = x !== p); };
 const M = {
@@ -209,7 +208,7 @@ function suchen() {
     leer.className = 'leer'; leer.textContent = T('tippe'); treffer.append(leer);
     return;
   }
-  sender.filter(x => x.art === tab && x.name.toLowerCase().includes(w)).slice(0, 100).forEach(x => {
+  sender.filter(x => x.art === tab && !liest('versteckt').includes(x.gruppe) && !(hole('pin') && adult(x.gruppe)) && x.name.toLowerCase().includes(w)).slice(0, 100).forEach(x => {
     const b = document.createElement('button');
     b.textContent = x.name;
     b.onclick = () => { auf(); oeffne(x.art); spiele(x); liste(); };
@@ -217,7 +216,11 @@ function suchen() {
   });
 }
 function spiele(x) {
-  akt = x; v.src = x.url; v.play();
+  akt = x;
+  let url = x.url;
+  if (hole('format') === 'm3u8' && x.art === 'live') url = url.replace(/\.ts$/, '.m3u8').replace(/\/(\d+)$/, '/$1.m3u8');
+  v.src = url; v.play();
+  setze('zuletzt', JSON.stringify([x.url, ...liest('zuletzt').filter(u => u !== x.url)].slice(0, 30)));
   titel.textContent = x.name;
   stern.textContent = fav.includes(x.url) ? '★' : '☆';
 }
@@ -237,7 +240,7 @@ fetch('https://get.geojs.io/v1/ip/geo.json').then(r => r.json())
   .then(d => ort.textContent = [d.region, d.country].filter(Boolean).join(', ')).catch(() => {});
 
 function sprache(x) {
-  lang = x; setze('lang', x); sp.value = x;
+  lang = x; setze('lang', x);
   document.documentElement.lang = x;
   document.documentElement.dir = x === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-i]').forEach(e => e.textContent = T(e.dataset.i));
@@ -245,7 +248,7 @@ function sprache(x) {
   appab.textContent = datum(new Date(+hole('start') + 30 * 864e5));
 }
 function untertitel(x) {
-  setze('ut', x); ut.value = x;
+  setze('ut', x);
   cue.textContent = 'video::cue{font-size:' + x + '%}';
 }
 function zufall(anzahl) {
@@ -339,6 +342,7 @@ function kategorien() {
   alle.forEach(x => zahl.set(x.gruppe, (zahl.get(x.gruppe) || 0) + 1));
   const eintraege = [['', T('alle'), alle.length],
     ['★', T('fav'), alle.filter(x => fav.includes(x.url)).length],
+    ['↺', T('zuletzt'), alle.filter(x => liest('zuletzt').includes(x.url)).length],
     ...[...zahl].map(([k, a]) => [k, k, a])];
   const oben = cats.scrollTop;
   cats.textContent = '';
@@ -356,7 +360,7 @@ function kategorien() {
 function liste() {
   const q = s.value.toLowerCase();
   const treffer = basis().filter(x => x.name.toLowerCase().includes(q) &&
-    (!wahl || (wahl === '★' ? fav.includes(x.url) : x.gruppe === wahl)));
+    (!wahl || (wahl === '★' ? fav.includes(x.url) : wahl === '↺' ? liest('zuletzt').includes(x.url) : x.gruppe === wahl)));
   list.textContent = '';
   treffer.slice(0, n).forEach((x, i) => {
     const b = document.createElement('button');
@@ -422,9 +426,63 @@ if (t.value && !lies().length) sichern([{name: 'Playlist 1', url: t.value}]);
 mac2.textContent = hole('mac'); key2.textContent = hole('key');
 sop.checked = !!hole('sop');
 if (sop.checked) { auf(server); }
+const gemerkt = hole('lang', 'de');
 sprache(lang);
+setze('lang', gemerkt);
 untertitel(hole('ut', '100'));
 verlauf();
+const F = {
+fr:['TV en direct','Films','Séries','Changer de serveur','Paramètres','Charger la playlist','Langue','Sous-titres','Vider le cache','Effacer les recherches','Expiration de l’app','Expiration du lien','Rechercher','Tout','Favoris','Afficher plus','éléments chargés','Lien bloqué','🔄','Petit','Moyen','Grand','Profil','Nom d’utilisateur','Connexions','Essai','Oui','Non','Statut','Paiement créé','Fin du paiement','Aucun paiement','Actif','Expiré','Recherche générale','Créé le','Expiration','Saisissez une recherche','Choisissez votre playlist','Expire dans','jours','Expiration inconnue','Recharger','Démarrer sur la playlist','Ajouter une playlist','Actualiser la playlist ?','Retélécharger la playlist actuelle ?','Annuler','StreamBox est un lecteur sans contenu. Utilisez vos propres playlists légales.'],
+it:['TV in diretta','Film','Serie','Cambia server','Impostazioni','Carica playlist','Lingua','Sottotitoli','Svuota cache','Cancella ricerche','Scadenza app','Scadenza link','Cerca','Tutti','Preferiti','Mostra altro','elementi caricati','Link bloccato','🔄','Piccolo','Medio','Grande','Profilo','Nome utente','Connessioni','Prova','Sì','No','Stato','Pagamento creato','Scadenza pagamento','Nessun pagamento','Attivo','Scaduto','Ricerca generale','Creato il','Scadenza','Scrivi per cercare','Scegli la tua playlist','Scade tra','giorni','Scadenza sconosciuta','Ricarica','Avvia dalla playlist','Aggiungi playlist','Aggiornare la playlist?','Scaricare di nuovo la playlist attuale?','Annulla','StreamBox è un lettore senza contenuti. Usa playlist legali.']};
+Object.assign(L, F);
+const Z = {
+de:['Ausgeblendete Kategorien','Kindersicherung','Stream-Format','Puffergröße','Filmverlauf löschen','Das iPhone regelt den Puffer automatisch.','PIN festlegen','PIN eingeben','PIN entfernen','Zuletzt gesehen'],
+en:['Hidden categories','Parental control','Stream format','Buffer size','Clear watch history','The iPhone manages buffering automatically.','Set PIN','Enter PIN','Remove PIN','Recently watched'],
+tr:['Gizli kategoriler','Ebeveyn kilidi','Yayın formatı','Tampon boyutu','İzleme geçmişini sil','iPhone tamponu otomatik yönetir.','PIN belirle','PIN girin','PIN kaldır','Son izlenen'],
+ar:['الفئات المخفية','الرقابة الأبوية','صيغة البث','حجم التخزين المؤقت','مسح سجل المشاهدة','يدير الآيفون التخزين تلقائياً.','تعيين رمز','أدخل الرمز','إزالة الرمز','شوهد مؤخراً'],
+el:['Κρυφές κατηγορίες','Γονικός έλεγχος','Μορφή ροής','Μέγεθος buffer','Διαγραφή ιστορικού θέασης','Το iPhone διαχειρίζεται το buffer αυτόματα.','Ορισμός PIN','Εισαγωγή PIN','Αφαίρεση PIN','Πρόσφατα'],
+fr:['Catégories masquées','Contrôle parental','Format du flux','Taille du tampon','Effacer l’historique','L’iPhone gère le tampon automatiquement.','Définir un PIN','Saisir le PIN','Supprimer le PIN','Vus récemment'],
+it:['Categorie nascoste','Controllo genitori','Formato stream','Dimensione buffer','Cancella cronologia','L’iPhone gestisce il buffer automaticamente.','Imposta PIN','Inserisci PIN','Rimuovi PIN','Visti di recente']};
+K.push('hid','kind','format','puffer','filmv','pufinfo','pinneu','pin','pinweg','zuletzt');
+for (const l in Z) L[l].push(...Z[l]);
+let punkt = 'sprache';
+const pinOk = () => !hole('pin') || prompt(T('pin')) === hole('pin');
+function knopf(wo, text, an, klick) {
+  const b = document.createElement('button');
+  b.textContent = text; b.className = an ? 'an' : ''; b.onclick = klick; wo.append(b);
+}
+function einstellungen() {
+  emenu.textContent = ''; ewahl.textContent = '';
+  ['sprache','hid','kind','unter','format','puffer','filmv','verlauf','cache'].forEach(k =>
+    knopf(emenu, T(k), k === punkt, () => {
+      if ((k === 'hid' || k === 'kind') && !pinOk()) return;
+      punkt = k; einstellungen();
+    }));
+  const neu = () => einstellungen();
+  if (punkt === 'sprache') [['en','English'],['ar','العربية'],['fr','Français'],['de','Deutsch'],['it','Italiano'],['tr','Türkçe'],['el','Ελληνικά']]
+    .forEach(([c, name]) => knopf(ewahl, name, c === lang, () => { sprache(c); neu(); }));
+  if (punkt === 'hid') [...new Set(sender.map(x => x.gruppe))].forEach(g => {
+    const weg = liest('versteckt').includes(g);
+    knopf(ewahl, (weg ? '☐ ' : '☑ ') + g, false, () => {
+      setze('versteckt', JSON.stringify(weg ? liest('versteckt').filter(x => x !== g) : [...liest('versteckt'), g]));
+      neu();
+    });
+  });
+  if (punkt === 'kind') knopf(ewahl, T(hole('pin') ? 'pinweg' : 'pinneu'), false, () => {
+    if (hole('pin')) setze('pin', '');
+    else { const p = prompt(T('pinneu') + ' (4)'); if (/^\d{4}$/.test(p)) setze('pin', p); }
+    neu();
+  });
+  if (punkt === 'unter') [['80','klein'],['100','mittel'],['150','gross']]
+    .forEach(([w, k]) => knopf(ewahl, T(k), hole('ut', '100') === w, () => { untertitel(w); neu(); }));
+  if (punkt === 'format') [['', 'Original'], ['m3u8', 'HLS (m3u8)']]
+    .forEach(([w, name]) => knopf(ewahl, name, hole('format', '') === w, () => { setze('format', w); neu(); }));
+  if (punkt === 'puffer') ewahl.textContent = T('pufinfo');
+  if (punkt === 'filmv') knopf(ewahl, T('filmv'), false, () => { setze('zuletzt', '[]'); alert('✓'); });
+  if (punkt === 'verlauf') knopf(ewahl, T('verlauf'), false, () => { verlaufLeeren(); alert('✓'); });
+  if (punkt === 'cache') knopf(ewahl, T('cache'), false, cacheLeeren);
+}
+sprache(hole('lang', 'de'));
 zeigeListen();
 if (t.value) laden();
 </script>

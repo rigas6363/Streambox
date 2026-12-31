@@ -41,4 +41,7 @@ function zeigen() {
     l.append(b);
   });
 }
+  t.value = localStorage.getItem('playlist') || '';
+t.oninput = () => localStorage.setItem('playlist', t.value);
+if (t.value) laden();
 </script>

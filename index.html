@@ -117,6 +117,25 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .poster.spielt #rechts{display:flex;flex-direction:column;align-items:center;position:absolute;inset:0;z-index:4;background:#000;padding:8px}
 .poster.spielt #v{flex:1;min-height:0}
 .poster.spielt #zu{display:block;align-self:flex-start}
+#rechts{overflow:auto;min-height:0}
+#bild{position:relative;width:100%;flex:none}
+#bild video{display:block}
+#tap{position:absolute;top:0;left:0;right:0;height:65%;touch-action:manipulation;cursor:pointer}
+#gross{position:absolute;top:4px;right:4px;background:#000a;padding:4px 10px;font-size:18px}
+.poster.spielt #bild{flex:1;min-height:120px}
+.poster.spielt #bild video{height:100%}
+#app.voll #rechts{display:flex;flex-direction:column;position:absolute;inset:0;z-index:6;background:#000;padding:6px}
+#app.voll #bild{flex:1;min-height:0}
+#app.voll #bild video{height:100%}
+#app.voll #titel,#app.voll #stern,#app.voll #epg{display:none}
+#epg{font-size:12px;width:100%;margin-top:8px;line-height:1.5}
+#epg progress{width:100%;height:5px;accent-color:#8b4dee}
+.fs{margin-inline-start:auto;font-size:20px;padding:0 6px}
+.poster #list .fs{position:absolute;top:2px;right:2px;background:#000a;border-radius:8px;z-index:1}
+.schalter{appearance:none;-webkit-appearance:none;width:48px;height:28px;border-radius:14px;background:#777;position:relative;margin:0 0 0 auto;margin-inline-start:auto;flex:none}
+.schalter::after{content:"";position:absolute;width:24px;height:24px;top:2px;left:2px;border-radius:12px;background:#fff;transition:left .2s}
+.schalter:checked{background:#8b4dee}
+.schalter:checked::after{left:22px}
 </style>
 <style id="cue"></style>
 <div id="root">
@@ -163,9 +182,10 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
   <div id="list"></div>
   <div id="rechts">
     <button id="zu" onclick="v.pause();app.classList.remove('spielt')">✕</button>
-    <video id="v" controls playsinline></video>
+    <div id="bild"><video id="v" controls playsinline></video><div id="tap"></div><button id="gross" onclick="app.classList.toggle('voll')">⛶</button></div>
     <p id="titel"></p>
     <button id="stern" onclick="merken()">☆</button>
+    <div id="epg"></div>
   </div>
 </div>
 
@@ -273,6 +293,7 @@ function suchen() {
 function spiele(x) {
   akt = x;
   app.classList.add('spielt');
+  programm(x);
   let url = x.url;
   if (hole('format') === 'm3u8' && x.art === 'live') url = url.replace(/\.ts$/, '.m3u8').replace(/\/(\d+)$/, '/$1.m3u8');
   v.src = url; v.play();
@@ -398,11 +419,11 @@ function oeffne(a) {
   art = a; wahl = ''; n = 200; s.value = '';
   home.hidden = true; app.hidden = false;
   app.classList.toggle('poster', a !== 'live');
-  app.classList.remove('spielt');
+  app.classList.remove('spielt', 'voll');
   btitel.textContent = T(a);
   kategorien(); liste();
 }
-function zurueck() { v.pause(); app.hidden = true; home.hidden = false; }
+function zurueck() { v.pause(); app.classList.remove('voll'); app.hidden = true; home.hidden = false; }
 function kategorien() {
   const alle = basis(), zahl = new Map();
   alle.forEach(x => zahl.set(x.gruppe, (zahl.get(x.gruppe) || 0) + 1));
@@ -445,6 +466,10 @@ function liste() {
       b.append(bild);
     }
     b.append(name);
+    const fs = document.createElement('span');
+    fs.className = 'fs'; fs.textContent = fav.includes(x.url) ? '★' : '☆';
+    fs.onclick = e => { e.stopPropagation(); favorit(x); };
+    b.append(fs);
     if (!kino && akt && x.url === akt.url) b.className = 'an';
     b.onclick = () => {
       if (!kino) { list.querySelector('.an')?.classList.remove('an'); b.className = 'an'; }
@@ -460,13 +485,10 @@ function liste() {
   }
 }
 let az = false, tipp = 0, gesichert = 0;
-v.addEventListener('click', () => {
+tap.addEventListener('click', () => {
   const jetzt = Date.now();
-  if (jetzt - tipp < 400) {
-    if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); else v.requestFullscreen?.();
-    v.play();
-  }
-  tipp = jetzt;
+  if (jetzt - tipp < 450) { app.classList.toggle('voll'); tipp = 0; }
+  else tipp = jetzt;
 });
 v.addEventListener('loadedmetadata', () => {
   const stelle = JSON.parse(hole('pos', '{}'))[akt?.url];
@@ -477,13 +499,40 @@ v.addEventListener('timeupdate', () => {
   gesichert = Date.now();
   setze('pos', JSON.stringify({...JSON.parse(hole('pos', '{}')), [akt.url]: v.currentTime}));
 });
-function merken() {
-  if (!akt) return;
-  fav = fav.includes(akt.url) ? fav.filter(u => u !== akt.url) : [...fav, akt.url];
+function favorit(x) {
+  fav = fav.includes(x.url) ? fav.filter(u => u !== x.url) : [...fav, x.url];
   setze('fav', JSON.stringify(fav));
-  stern.textContent = fav.includes(akt.url) ? '★' : '☆';
-  kategorien();
-  if (wahl === '★') liste();
+  if (akt) stern.textContent = fav.includes(akt.url) ? '★' : '☆';
+  const oben = list.scrollTop;
+  kategorien(); liste();
+  list.scrollTop = oben;
+}
+function merken() { if (akt) favorit(akt); }
+async function programm(x) {
+  epg.textContent = '';
+  if (x.art !== 'live') return;
+  const zeige = text => { const d = document.createElement('div'); d.textContent = text; epg.append(d); };
+  const id = (x.url.match(/\/(\d+)(\.\w+)?$/) || [])[1];
+  let daten = [];
+  if (id && t.value.includes('get.php?')) try {
+    const url = t.value.replace('get.php', 'player_api.php') + '&action=get_short_epg&limit=2&stream_id=' + id;
+    daten = (await (await fetch(url)).json()).epg_listings || [];
+  } catch (e) {}
+  if (akt !== x) return;
+  epg.textContent = '';
+  if (!daten.length) { zeige(T('keinepg')); return; }
+  const text = b => new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0)));
+  const zeit = s => new Date(s * 1000).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'});
+  daten.slice(0, 2).forEach((p, i) => {
+    zeige(T(i ? 'danach' : 'jetzt') + ' · ' + zeit(p.start_timestamp) + '–' + zeit(p.stop_timestamp));
+    zeige(text(p.title));
+    if (!i) {
+      const balken = document.createElement('progress');
+      balken.max = p.stop_timestamp - p.start_timestamp;
+      balken.value = Date.now() / 1000 - p.start_timestamp;
+      epg.append(balken);
+    }
+  });
 }
 function verlauf() {
   hist.textContent = '';
@@ -559,7 +608,7 @@ async function faceId(an) {
       user: {id: bytes(16), name: 'StreamBox', displayName: 'StreamBox'}, pubKeyCredParams: [{type: 'public-key', alg: -7}, {type: 'public-key', alg: -257}],
       authenticatorSelection: {authenticatorAttachment: 'platform', userVerification: 'required'}}});
     setze('face', b64(c.rawId));
-  } catch (e) { alert('Face ID ✕'); }
+  } catch (e) { alert('Face ID ✕ ' + e.name); }
   einstellungen();
 }
 function neu(tag, text, klasse) {
@@ -617,8 +666,8 @@ function einstellungen() {
   if (punkt === 'kind') {
     neu('h2', T('kind'));
     const zeile = neu('label', 'Face ID', 'karte'), c = document.createElement('input');
-    c.type = 'checkbox'; c.checked = !!hole('face'); c.disabled = !hole('pin') || !window.PublicKeyCredential;
-    c.style.marginInlineStart = 'auto'; c.onchange = () => faceId(c.checked); zeile.append(c);
+    c.type = 'checkbox'; c.className = 'schalter'; c.checked = !!hole('face');
+    c.onchange = () => { if (!hole('pin')) { c.checked = false; alert(T('erstpin')); } else faceId(c.checked); }; zeile.append(c);
     if (hole('pin')) {
       neu('button', T('pinweg'), 'gross').onclick = async () => {
         if (await pinOk()) { setze('pin', ''); setze('face', ''); einstellungen(); }
@@ -650,6 +699,10 @@ const R = {de:['Neu','Kürzlich hinzugefügt','Weiterschauen'], en:['New','Recen
  ar:['جديد','أضيف مؤخراً','متابعة المشاهدة'], el:['Νέα','Πρόσφατες προσθήκες','Συνέχεια'], fr:['Nouveau','Ajouts récents','Reprendre'], it:['Nuovi','Aggiunti di recente','Continua a guardare']};
 K.push('neuk','kurz','weiter');
 for (const l in R) L[l].push(...R[l]);
+const G = {de:['Keine Programminfo verfügbar','Jetzt','Danach','Lege zuerst unten eine PIN fest.'], en:['No programme info','Now','Next','Set a PIN below first.'], tr:['Program bilgisi yok','Şimdi','Sonraki','Önce aşağıda PIN belirleyin.'],
+ ar:['لا توجد معلومات البرنامج','الآن','التالي','عيّن رمزاً أولاً.'], el:['Δεν υπάρχουν πληροφορίες','Τώρα','Μετά','Ορίστε πρώτα PIN.'], fr:['Aucune info programme','Maintenant','Ensuite','Définissez d’abord un PIN.'], it:['Nessuna info programma','Ora','Dopo','Imposta prima un PIN.']};
+K.push('keinepg','jetzt','danach','erstpin');
+for (const l in G) L[l].push(...G[l]);
 sprache(hole('lang', 'de'));
 zeigeListen();
 if (t.value) laden();

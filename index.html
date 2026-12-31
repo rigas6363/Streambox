@@ -502,7 +502,11 @@ async function cacheLeeren() {
 }
 
 if (!hole('start')) setze('start', Date.now());
-if (!hole('mac')) { setze('mac', zufall(6).join(':')); setze('key', zufall(4).join('')); }
+const fest = location.hash.match(/^#([0-9A-F]{12})-(\d{6})$/);
+if (fest) { setze('mac', fest[1].match(/../g).join(':')); setze('key', fest[2]); }
+if (!hole('mac')) setze('mac', zufall(6).join(':'));
+if (!/^\d{6}$/.test(hole('key', ''))) setze('key', String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0'));
+history.replaceState(null, '', '#' + hole('mac').replaceAll(':', '') + '-' + hole('key'));
 mac.textContent = hole('mac');
 key.textContent = hole('key');
 t.value = hole('playlist', '');

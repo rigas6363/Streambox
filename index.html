@@ -6,9 +6,7 @@
 <title>StreamBox</title>
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-body{font-family:-apple-system,sans-serif;margin:0;color:#eee;min-height:100dvh;box-sizing:border-box;
- padding:8px max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left));
- background:radial-gradient(circle at 85% 10%,#2a1150,transparent 50%),radial-gradient(circle at 10% 100%,#3a1a0c,transparent 45%),#050507 fixed}
+body{font-family:-apple-system,sans-serif;margin:0;overflow:hidden;color:#eee;background:radial-gradient(circle at 85% 10%,#2a1150,transparent 50%),radial-gradient(circle at 10% 100%,#3a1a0c,transparent 45%),#050507 fixed}
 [hidden]{display:none!important}
 button,input,textarea,select{box-sizing:border-box;font:14px -apple-system,sans-serif;padding:9px 12px;border:0;border-radius:10px;background:#1c1c22;color:#eee}
 .an{background:#6c2bd9}
@@ -18,7 +16,7 @@ h2{margin:4px 0}
 .panel{background:#111116;border-radius:12px;padding:10px;margin:8px 0}
 .panel>*{margin:3px}
 #t{width:100%}
-#app{display:grid;height:calc(100dvh - 16px);gap:6px;grid-template-columns:minmax(0,28fr) minmax(0,36fr) minmax(0,36fr);grid-template-rows:auto minmax(0,1fr)}
+#app{display:grid;height:100%;gap:6px;grid-template-columns:minmax(0,28fr) minmax(0,36fr) minmax(0,36fr);grid-template-rows:auto minmax(0,1fr)}
 #kopf{grid-column:1/-1;display:flex;gap:6px}
 #s{flex:1}
 #cats,#list{overflow-y:auto}
@@ -26,14 +24,16 @@ h2{margin:4px 0}
 #cats button{justify-content:space-between}
 #list img{width:32px;height:32px;object-fit:contain}
 video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px}
-#dreh{display:none}
-@media (orientation:portrait){
- html{overflow:hidden}
- body{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;min-height:0;overflow:auto;transform-origin:0 0;transform:rotate(90deg);
-  padding:8px max(8px,env(safe-area-inset-bottom)) 8px max(8px,env(safe-area-inset-top))}
- #home,#app{height:calc(100vw - 16px)}
-}
-#home{display:flex;flex-direction:column;height:calc(100dvh - 16px);overflow-y:auto}
+#root{position:fixed;top:0;left:0;box-sizing:border-box;transform-origin:0 0;padding:8px max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left))}
+#root.hoch{padding:8px max(8px,env(safe-area-inset-bottom)) 8px max(8px,env(safe-area-inset-top))}
+.seite{position:absolute;inset:0;z-index:5;overflow:auto;background:#0b0912;padding:inherit}
+.seite h3{margin:4px 0 12px;display:flex;gap:12px;align-items:center}
+.seite label{display:block;margin:10px 0}
+.seite button{margin:4px 4px 4px 0}
+#marke{display:flex;align-items:center;gap:8px;font-size:13px;color:#bbb}
+#marke img{width:36px;height:36px;border-radius:9px}
+#treffer button{display:block;width:100%;text-align:left}
+#home{display:flex;flex-direction:column;height:100%;overflow-y:auto}
 .kacheln{flex:1;display:flex;justify-content:center;align-items:center;gap:20px}
 .kacheln button{width:28%;max-width:190px;height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:18px;font-weight:600;border-radius:22px;background:linear-gradient(135deg,#6c2bd9,#f56e32)}
 .unten{align-items:flex-end}
@@ -43,12 +43,16 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .kacheln svg{width:52px;height:52px}
 </style>
 <style id="cue"></style>
-<div id="dreh" data-i="dreh"></div>
+<div id="root">
 
 <div id="home">
   <div class="oben">
-    <h2>StreamBox</h2>
+    <div><h2>StreamBox</h2><div id="marke"><img src="icon.png" alt=""><span id="ort"></span></div></div>
+    <div>
+    <button onclick="auf(suche)"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg></button>
+    <button onclick="profil()"><svg viewBox="0 0 24 24"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-8 15-8 16 0"/></svg></button>
     <button onclick="laden()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5L4 8m0-5v5h5M4 13a8 8 0 0 0 14 5l2-2m0 5v-5h-5"/></svg></button>
+    </div>
   </div>
   <div class="kacheln">
     <button onclick="oeffne('live')"><svg viewBox="0 0 24 24"><path d="M3 7h18v13H3zM8 2l4 5 4-5"/></svg><span data-i="live"></span></button>
@@ -56,25 +60,6 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
     <button onclick="oeffne('serie')"><svg viewBox="0 0 24 24"><path d="M7 3h10M5 6h14M3 9h18v12H3zM10 12l5 3-5 3z"/></svg><span data-i="serie"></span></button>
   </div>
   <p id="info"></p>
-
-  <div id="server" class="panel" hidden>
-    <textarea id="t" rows="3" placeholder="M3U"></textarea>
-    <button onclick="speichern()" data-i="laden"></button>
-  </div>
-
-  <div id="opt" class="panel" hidden>
-    <label><span data-i="sprache"></span> <select id="sp" onchange="sprache(this.value)">
-      <option value="de">Deutsch</option><option value="en">English</option>
-      <option value="tr">Türkçe</option><option value="ar">العربية</option>
-      <option value="el">Ελληνικά</option>
-    </select></label>
-    <label><span data-i="unter"></span> <select id="ut" onchange="untertitel(this.value)">
-      <option value="80">A−</option><option value="100">A</option>
-      <option value="140">A+</option><option value="180">A++</option>
-    </select></label>
-    <button onclick="cacheLeeren()" data-i="cache"></button>
-    <button onclick="verlaufLeeren()" data-i="verlauf"></button>
-  </div>
 
   <div class="unten">
     <div class="box">
@@ -105,6 +90,27 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
   </div>
 </div>
 
+  <div id="server" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="server"></span></h3>
+    <textarea id="t" rows="3" placeholder="M3U"></textarea>
+    <button onclick="speichern()" data-i="laden"></button>
+  </div>
+
+  <div id="opt" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="einst"></span></h3>
+    <label><span data-i="sprache"></span> <select id="sp" onchange="sprache(this.value)">
+      <option value="de">Deutsch</option><option value="en">English</option>
+      <option value="tr">Türkçe</option><option value="ar">العربية</option>
+      <option value="el">Ελληνικά</option>
+    </select></label>
+    <label><span data-i="unter"></span> <select id="ut" onchange="untertitel(this.value)">
+      <option value="80" data-i="klein"></option><option value="100" data-i="mittel"></option><option value="150" data-i="gross"></option>
+    </select></label>
+    <button onclick="cacheLeeren()" data-i="cache"></button>
+    <button onclick="verlaufLeeren()" data-i="verlauf"></button>
+  </div>
+
+<div id="suche" class="seite" hidden><h3><button onclick="auf()">‹</button><input id="q" oninput="suchen()"></h3><div id="treffer"></div></div>
+<div id="prof" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="profil"></span></h3><div id="daten" class="box"></div></div>
+</div>
 <script>
 const K = ['live','film','serie','server','einst','laden','sprache','unter','cache','verlauf','appab','linkab','suchen','alle','fav','mehr','geladen','blockiert','dreh'];
 const L = {
@@ -123,7 +129,62 @@ let fav = JSON.parse(hole('fav', '[]'));
 const wert = (z, f) => (z.match(new RegExp(f + '="([^"]*)"')) || [])[1] || '';
 const basis = () => sender.filter(x => x.art === art);
 const datum = d => d.toLocaleDateString(lang);
-const auf = p => { const zu = p.hidden; server.hidden = opt.hidden = true; p.hidden = !zu; };
+const auf = p => { [server, opt, suche, prof].forEach(x => x.hidden = x !== p); };
+const M = {
+ de:['Klein','Mittel','Groß','Profil','Benutzername','Verbindung','Testphase','Ja','Nein','Status','Zahlung erstellt am','Zahlung läuft ab','Noch keine Zahlung','Aktiv','Abgelaufen'],
+ en:['Small','Medium','Large','Profile','Username','Connection','Trial','Yes','No','Status','Payment created','Payment expires','No payment yet','Active','Expired'],
+ tr:['Küçük','Orta','Büyük','Profil','Kullanıcı adı','Bağlantı','Deneme','Evet','Hayır','Durum','Ödeme tarihi','Ödeme bitişi','Henüz ödeme yok','Aktif','Süresi doldu'],
+ ar:['صغير','متوسط','كبير','الملف الشخصي','اسم المستخدم','الاتصال','فترة تجريبية','نعم','لا','الحالة','تاريخ الدفع','انتهاء الدفع','لا يوجد دفع','نشط','منتهي'],
+ el:['Μικρό','Μεσαίο','Μεγάλο','Προφίλ','Όνομα χρήστη','Σύνδεση','Δοκιμή','Ναι','Όχι','Κατάσταση','Ημ. πληρωμής','Λήξη πληρωμής','Καμία πληρωμή','Ενεργό','Έληξε']
+};
+K.push('klein','mittel','gross','profil','user','verb','test','ja','nein','status','zahlam','zahlab','keine','aktiv','aus');
+for (const l in M) L[l].push(...M[l]);
+let konto = null;
+function profil() {
+  const test = !hole('bezahlt'), ende = +hole('start') + 30 * 864e5;
+  const zeilen = [['user', konto?.username || '–'],
+    ['verb', konto?.max_connections ? konto.active_cons + ' / ' + konto.max_connections : navigator.onLine ? 'Online' : 'Offline'],
+    ['test', T(test ? 'ja' : 'nein')],
+    ['status', T(Date.now() < ende ? 'aktiv' : 'aus')],
+    ['zahlam', T('keine')], ['zahlab', T('keine')], ['appab', datum(new Date(ende))]];
+  daten.textContent = '';
+  zeilen.forEach(([k, w]) => { const d = document.createElement('div'); d.textContent = T(k) + ': ' + w; daten.append(d); });
+  auf(prof);
+}
+function suchen() {
+  treffer.textContent = '';
+  const w = q.value.toLowerCase();
+  if (!w) return;
+  ['live', 'film', 'serie'].forEach(a => {
+    const funde = sender.filter(x => x.art === a && x.name.toLowerCase().includes(w)).slice(0, 30);
+    if (!funde.length) return;
+    const kopf = document.createElement('h4');
+    kopf.textContent = T(a);
+    treffer.append(kopf);
+    funde.forEach(x => {
+      const b = document.createElement('button');
+      b.textContent = x.name;
+      b.onclick = () => { auf(); oeffne(a); spiele(x); liste(); };
+      treffer.append(b);
+    });
+  });
+}
+function spiele(x) {
+  akt = x; v.src = x.url; v.play();
+  titel.textContent = x.name;
+  stern.textContent = fav.includes(x.url) ? '★' : '☆';
+}
+function passe() {
+  const hoch = innerHeight > innerWidth;
+  root.classList.toggle('hoch', hoch);
+  root.style.width = (hoch ? innerHeight : innerWidth) + 'px';
+  root.style.height = (hoch ? innerWidth : innerHeight) + 'px';
+  root.style.transform = hoch ? 'translateX(' + innerWidth + 'px) rotate(90deg)' : '';
+}
+addEventListener('resize', passe);
+passe();
+fetch('https://get.geojs.io/v1/ip/geo.json').then(r => r.json())
+  .then(d => ort.textContent = [d.city, d.country].filter(Boolean).join(', ')).catch(() => {});
 
 function sprache(x) {
   lang = x; setze('lang', x); sp.value = x;
@@ -143,8 +204,8 @@ function zufall(anzahl) {
 
 async function laden() {
   let text = t.value.trim();
-  if (!text) { server.hidden = false; return; }
-  linkab.textContent = '–';
+  if (!text) { auf(server); return; }
+  linkab.textContent = '–'; konto = null;
   if (text.startsWith('http')) {
     linkAblauf(text);
     try {
@@ -171,12 +232,13 @@ async function linkAblauf(url) {
   if (!url.includes('get.php?')) return;
   try {
     const d = await (await fetch(url.replace('get.php', 'player_api.php'))).json();
+    konto = d.user_info;
     if (d.user_info.exp_date) linkab.textContent = datum(new Date(d.user_info.exp_date * 1000));
   } catch (e) {}
 }
 function speichern() {
   try { setze('playlist', t.value); } catch (e) { alert('Playlist zu groß zum Speichern.'); }
-  server.hidden = true;
+  auf();
   laden();
 }
 function oeffne(a) {
@@ -222,9 +284,7 @@ function liste() {
     b.onclick = () => {
       list.querySelector('.an')?.classList.remove('an');
       b.className = 'an';
-      akt = x; v.src = x.url; v.play();
-      titel.textContent = x.name;
-      stern.textContent = fav.includes(x.url) ? '★' : '☆';
+      spiele(x);
     };
     list.append(b);
   });

@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StreamBox</title>
+<style>
+body{font-family:sans-serif;background:#111;color:#eee;margin:12px}
+video,textarea,input,button{width:100%;box-sizing:border-box;font-size:16px;margin:4px 0;padding:10px}
+video{padding:0;background:#000}
+</style>
+<h2>StreamBox</h2>
+<video id="v" controls playsinline></video>
+<textarea id="t" rows="4" placeholder="M3U-Link oder Playlist-Text"></textarea>
+<button onclick="laden()">Laden</button>
+<input id="s" placeholder="Sender suchen" oninput="zeigen()">
+<div id="l"></div>
+<script>
+let sender = [];
+async function laden() {
+  let text = t.value.trim();
+  try {
+    if (text.startsWith('http')) text = await (await fetch(text)).text();
+  } catch (e) {
+    alert('Link blockiert. Kopiere stattdessen den Playlist-Text hinein.');
+    return;
+  }
+  sender = []; let name = '';
+  for (let z of text.split('\n')) {
+    z = z.trim();
+    if (z.startsWith('#EXTINF')) name = z.slice(z.lastIndexOf(',') + 1);
+    else if (z.startsWith('http')) { sender.push({name: name || z, url: z}); name = ''; }
+  }
+  zeigen();
+}
+function zeigen() {
+  l.textContent = '';
+  const q = s.value.toLowerCase();
+  sender.filter(x => x.name.toLowerCase().includes(q)).slice(0, 200).forEach(x => {
+    const b = document.createElement('button');
+    b.textContent = x.name;
+    b.onclick = () => { v.src = x.url; v.play(); };
+    l.append(b);
+  });
+}
+</script>

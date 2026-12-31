@@ -73,6 +73,12 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #emenu button,#ewahl button{display:block;width:100%;margin:0;padding:14px 4px;text-align:start;background:none;border-radius:0;border-bottom:1px solid #fff2;font-weight:600}
 #emenu button{border-color:#6c2bd9}
 #emenu button.an,#ewahl button.an{color:#b98cff}
+#ewahl h2{margin:8px 0}
+#ewahl .info{font-size:12px;color:#aaa;text-align:center;margin-top:24px}
+#ewahl .mitte{text-align:center;white-space:pre-line;margin-top:20px}
+#ewahl .gross{text-align:center;background:#26242e;border:0;border-radius:12px;margin:8px 0}
+#ewahl .gross.an{background:#6c2bd9;color:#fff}
+.pinfeld{width:48%;margin:8px 1% 0}
 </style>
 <style id="cue"></style>
 <div id="root">
@@ -446,42 +452,108 @@ it:['Categorie nascoste','Controllo genitori','Formato stream','Dimensione buffe
 K.push('hid','kind','format','puffer','filmv','pufinfo','pinneu','pin','pinweg','zuletzt');
 for (const l in Z) L[l].push(...Z[l]);
 let punkt = 'sprache';
-const pinOk = () => !hole('pin') || prompt(T('pin')) === hole('pin');
+const b64 = x => btoa(String.fromCharCode(...new Uint8Array(x)));
+const bytes = n => crypto.getRandomValues(new Uint8Array(n));
+async function pinOk() {
+  if (!hole('pin')) return true;
+  if (hole('face')) try {
+    await navigator.credentials.get({publicKey: {challenge: bytes(32), userVerification: 'required',
+      allowCredentials: [{type: 'public-key', id: Uint8Array.from(atob(hole('face')), c => c.charCodeAt(0))}]}});
+    return true;
+  } catch (e) {}
+  return prompt(T('pin')) === hole('pin');
+}
+async function faceId(an) {
+  if (!an) { if (await pinOk()) setze('face', ''); }
+  else try {
+    const c = await navigator.credentials.create({publicKey: {challenge: bytes(32), rp: {name: 'StreamBox'},
+      user: {id: bytes(16), name: 'StreamBox', displayName: 'StreamBox'}, pubKeyCredParams: [{type: 'public-key', alg: -7}, {type: 'public-key', alg: -257}],
+      authenticatorSelection: {authenticatorAttachment: 'platform', userVerification: 'required'}}});
+    setze('face', b64(c.rawId));
+  } catch (e) { alert('Face ID ✕'); }
+  einstellungen();
+}
+function neu(tag, text, klasse) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (klasse) e.className = klasse;
+  ewahl.append(e); return e;
+}
+function loeschen(frageText, tun) {
+  const p = neu('p', frageText + '\n' + T('sicher'), 'mitte');
+  const b = neu('button', '🗑 ' + T('jaweg'), 'gross');
+  b.onclick = () => { tun(); p.textContent = '✓'; b.remove(); };
+}
 function knopf(wo, text, an, klick) {
   const b = document.createElement('button');
   b.textContent = text; b.className = an ? 'an' : ''; b.onclick = klick; wo.append(b);
 }
 function einstellungen() {
   emenu.textContent = ''; ewahl.textContent = '';
-  ['sprache','hid','kind','unter','format','puffer','filmv','verlauf','cache'].forEach(k =>
-    knopf(emenu, T(k), k === punkt, () => {
-      if ((k === 'hid' || k === 'kind') && !pinOk()) return;
+  ['sprache','hid','kind','unter','format','puffer','filmv','serienv','cache'].forEach(k =>
+    knopf(emenu, T(k), k === punkt, async () => {
+      if ((k === 'hid' || k === 'kind') && !await pinOk()) return;
       punkt = k; einstellungen();
     }));
-  const neu = () => einstellungen();
-  if (punkt === 'sprache') [['en','English'],['ar','العربية'],['fr','Français'],['de','Deutsch'],['it','Italiano'],['tr','Türkçe'],['el','Ελληνικά']]
-    .forEach(([c, name]) => knopf(ewahl, name, c === lang, () => { sprache(c); neu(); }));
+  const wahlen = (liste, aktiv, setzen) => liste.forEach(([w, name]) => knopf(ewahl, name, w === aktiv, () => { setzen(w); einstellungen(); }));
+  const verlaufOhne = teil => () => setze('zuletzt', JSON.stringify(liest('zuletzt').filter(u => !u.includes(teil))));
+  if (punkt === 'sprache') wahlen([['en','English'],['ar','العربية'],['fr','Français'],['de','Deutsch'],['it','Italiano'],['tr','Türkçe'],['el','Ελληνικά']], lang, sprache);
   if (punkt === 'hid') [...new Set(sender.map(x => x.gruppe))].forEach(g => {
     const weg = liest('versteckt').includes(g);
     knopf(ewahl, (weg ? '☐ ' : '☑ ') + g, false, () => {
       setze('versteckt', JSON.stringify(weg ? liest('versteckt').filter(x => x !== g) : [...liest('versteckt'), g]));
-      neu();
+      einstellungen();
     });
   });
-  if (punkt === 'kind') knopf(ewahl, T(hole('pin') ? 'pinweg' : 'pinneu'), false, () => {
-    if (hole('pin')) setze('pin', '');
-    else { const p = prompt(T('pinneu') + ' (4)'); if (/^\d{4}$/.test(p)) setze('pin', p); }
-    neu();
+  if (punkt === 'unter') {
+    wahlen([['150', T('gross')], ['100', 'Normal'], ['80', T('klein')]], hole('ut', '100'), untertitel);
+    neu('p', T('subinfo'), 'info');
+  }
+  if (punkt === 'format') {
+    wahlen([['', '.ts ( Default )'], ['m3u8', '.m3u8']], hole('format', ''), w => setze('format', w));
+    neu('p', T('fmtinfo'), 'info');
+  }
+  if (punkt === 'puffer') {
+    wahlen([['1', T('niedrig')], ['2', 'Standard'], ['3', T('hoch')], ['4', T('extrem')]], hole('puffer', '2'), w => setze('puffer', w));
+    neu('p', T('bufinfo'), 'info');
+  }
+  if (punkt === 'filmv') loeschen(T('delfilm'), verlaufOhne('/movie/'));
+  if (punkt === 'serienv') loeschen(T('delserie'), verlaufOhne('/series/'));
+  if (punkt === 'cache') loeschen(T('delcache'), () => {
+    fav = []; ['fav', 'zuletzt', 'hist'].forEach(k => localStorage.removeItem(k)); verlauf();
   });
-  if (punkt === 'unter') [['80','klein'],['100','mittel'],['150','gross']]
-    .forEach(([w, k]) => knopf(ewahl, T(k), hole('ut', '100') === w, () => { untertitel(w); neu(); }));
-  if (punkt === 'format') [['', 'Original'], ['m3u8', 'HLS (m3u8)']]
-    .forEach(([w, name]) => knopf(ewahl, name, hole('format', '') === w, () => { setze('format', w); neu(); }));
-  if (punkt === 'puffer') ewahl.textContent = T('pufinfo');
-  if (punkt === 'filmv') knopf(ewahl, T('filmv'), false, () => { setze('zuletzt', '[]'); alert('✓'); });
-  if (punkt === 'verlauf') knopf(ewahl, T('verlauf'), false, () => { verlaufLeeren(); alert('✓'); });
-  if (punkt === 'cache') knopf(ewahl, T('cache'), false, cacheLeeren);
+  if (punkt === 'kind') {
+    neu('h2', T('kind'));
+    const zeile = neu('label', 'Face ID', 'karte'), c = document.createElement('input');
+    c.type = 'checkbox'; c.checked = !!hole('face'); c.disabled = !hole('pin') || !window.PublicKeyCredential;
+    c.style.marginInlineStart = 'auto'; c.onchange = () => faceId(c.checked); zeile.append(c);
+    if (hole('pin')) {
+      neu('button', T('pinweg'), 'gross').onclick = async () => {
+        if (await pinOk()) { setze('pin', ''); setze('face', ''); einstellungen(); }
+      };
+      return;
+    }
+    const felder = ['neupin', 'best'].map(k => {
+      const f = neu('input', '', 'pinfeld');
+      f.type = 'password'; f.inputMode = 'numeric'; f.maxLength = 4; f.placeholder = T(k); return f;
+    });
+    neu('button', T('sperren'), 'gross an').onclick = () => {
+      const [x, y] = felder.map(f => f.value);
+      if (!/^\d{4}$/.test(x) || x !== y) { alert(T('falsch')); return; }
+      setze('pin', x); einstellungen();
+    };
+  }
 }
+const Q = {
+de:['Serienverlauf löschen','Niedrig','Hoch','Extrem','Hinweis: Auf dem iPhone regelt das System den Puffer selbst. Diese Auswahl wird nur gespeichert.','Startet ein Sender nicht, wechsle das Format. Auf dem iPhone funktioniert meist .m3u8, reines .ts nicht.','Bestimmt, wie groß Untertitel erscheinen.','Dies löscht den Film-Wiedergabeverlauf.','Dies löscht den Serien-Wiedergabeverlauf.','Dies löscht Wiedergabeverlauf, Favoriten und Suchverlauf.','Das kann nicht rückgängig gemacht werden. Bist du sicher?','Ja, löschen','Neue PIN (4 Ziffern)','PIN bestätigen','Sperren','PINs müssen 4 gleiche Ziffern sein.'],
+en:['Clear series history','Low','High','Extreme','Note: the iPhone manages buffering itself. This choice is only saved.','If a channel does not start, switch format. iPhone usually needs .m3u8, not plain .ts.','Sets how large subtitles appear.','This deletes your movie history.','This deletes your series history.','This deletes watch history, favorites and searches.','This cannot be undone. Are you sure?','Yes, delete','New PIN (4 digits)','Confirm PIN','Lock','PINs must be 4 matching digits.'],
+tr:['Dizi geçmişini sil','Düşük','Yüksek','Aşırı','Not: iPhone tamponu kendisi yönetir. Seçim yalnızca kaydedilir.','Kanal açılmazsa formatı değiştirin. iPhone genelde .m3u8 ister.','Altyazı boyutunu belirler.','Film izleme geçmişi silinir.','Dizi izleme geçmişi silinir.','İzleme geçmişi, favoriler ve aramalar silinir.','Geri alınamaz. Emin misiniz?','Evet, sil','Yeni PIN (4 rakam)','PIN onayla','Kilitle','PIN 4 aynı rakam dizisi olmalı.'],
+ar:['مسح سجل المسلسلات','منخفض','عالٍ','أقصى','ملاحظة: الآيفون يدير التخزين المؤقت بنفسه. يُحفظ الاختيار فقط.','إذا لم تعمل القناة غيّر الصيغة. الآيفون يحتاج غالباً .m3u8','يحدد حجم الترجمة.','سيتم حذف سجل الأفلام.','سيتم حذف سجل المسلسلات.','سيتم حذف السجل والمفضلة وعمليات البحث.','لا يمكن التراجع. هل أنت متأكد؟','نعم، احذف','رمز جديد (4 أرقام)','تأكيد الرمز','قفل','يجب أن يتطابق الرمزان (4 أرقام).'],
+el:['Διαγραφή ιστορικού σειρών','Χαμηλό','Υψηλό','Ακραίο','Σημείωση: το iPhone διαχειρίζεται το buffer. Η επιλογή απλώς αποθηκεύεται.','Αν δεν ξεκινά το κανάλι, αλλάξτε μορφή. Το iPhone θέλει συνήθως .m3u8','Ορίζει το μέγεθος υποτίτλων.','Διαγράφεται το ιστορικό ταινιών.','Διαγράφεται το ιστορικό σειρών.','Διαγράφονται ιστορικό, αγαπημένα και αναζητήσεις.','Δεν αναιρείται. Είστε σίγουροι;','Ναι, διαγραφή','Νέο PIN (4 ψηφία)','Επιβεβαίωση PIN','Κλείδωμα','Τα PIN πρέπει να ταιριάζουν (4 ψηφία).'],
+fr:['Effacer l’historique séries','Faible','Élevé','Extrême','Remarque : l’iPhone gère lui-même le tampon. Ce choix est seulement enregistré.','Si une chaîne ne démarre pas, changez de format. L’iPhone préfère .m3u8','Définit la taille des sous-titres.','Ceci efface l’historique des films.','Ceci efface l’historique des séries.','Ceci efface historique, favoris et recherches.','Action irréversible. Confirmer ?','Oui, effacer','Nouveau PIN (4 chiffres)','Confirmer le PIN','Verrouiller','Les PIN doivent correspondre (4 chiffres).'],
+it:['Cancella cronologia serie','Basso','Alto','Estremo','Nota: l’iPhone gestisce da sé il buffer. La scelta viene solo salvata.','Se un canale non parte, cambia formato. L’iPhone preferisce .m3u8','Imposta la grandezza dei sottotitoli.','Cancella la cronologia dei film.','Cancella la cronologia delle serie.','Cancella cronologia, preferiti e ricerche.','Non si può annullare. Sei sicuro?','Sì, cancella','Nuovo PIN (4 cifre)','Conferma PIN','Blocca','I PIN devono coincidere (4 cifre).']};
+K.push('serienv','niedrig','hoch','extrem','bufinfo','fmtinfo','subinfo','delfilm','delserie','delcache','sicher','jaweg','neupin','best','sperren','falsch');
+for (const l in Q) L[l].push(...Q[l]);
 sprache(hole('lang', 'de'));
 zeigeListen();
 if (t.value) laden();

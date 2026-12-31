@@ -6,7 +6,7 @@
 <title>StreamBox</title>
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-body{font-family:-apple-system,sans-serif;margin:0;overflow:hidden;color:#eee;background:repeating-linear-gradient(45deg,#0000 0 90px,#ffffff08 90px 150px,#0006 150px 156px),radial-gradient(circle at 80% 0,#3b1673,transparent 55%),radial-gradient(circle at 0 100%,#53200f,transparent 50%),#09080d fixed}
+body{font-family:-apple-system,sans-serif;margin:0;overflow:hidden;color:#eee;background:repeating-linear-gradient(45deg,#0000 0 90px,#ffffff10 90px 150px,#0003 150px 156px),radial-gradient(circle at 80% 0,#5b2bb0,transparent 55%),radial-gradient(circle at 0 100%,#8a3a1c,transparent 55%),#1d1930 fixed}
 [hidden]{display:none!important}
 button,input,textarea,select{box-sizing:border-box;font:14px -apple-system,sans-serif;padding:9px 12px;border:0;border-radius:10px;background:#1c1c22;color:#eee}
 .an{background:#6c2bd9}
@@ -79,6 +79,24 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #ewahl .gross{text-align:center;background:#26242e;border:0;border-radius:12px;margin:8px 0}
 #ewahl .gross.an{background:#6c2bd9;color:#fff}
 .pinfeld{width:48%;margin:8px 1% 0}
+#server:not([hidden]){overflow:hidden;padding:0;background:#3a3358}
+#wand{position:absolute;inset:-35%;display:grid;grid-template-columns:repeat(11,1fr);grid-auto-rows:150px;gap:8px;transform:rotate(9deg)}
+#wand i{display:flex;align-items:center;justify-content:center;border-radius:8px;font:40px sans-serif;font-style:normal}
+#innen{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;padding:10px max(34px,env(safe-area-inset-top));background:linear-gradient(90deg,#100c1ee6,#100c1e99 55%,#100c1e55)}
+#innen h3{font-size:24px;margin:0 0 6px}
+#listen{flex:1;min-height:70px;overflow:auto}
+#listen .pl img{width:64px;height:64px}
+#listen .pl>button:last-child{background:none;opacity:.6}
+.fuss{border-bottom:2px solid #fff6}
+.geraet{font-size:13px;align-self:flex-end}
+.rechts{display:flex;flex-direction:column;gap:6px;width:210px;flex:none}
+.rechts>*{margin:0!important;background:#5a5570;border-radius:12px;padding:8px 14px;text-align:center}
+.rechts label{display:flex!important;justify-content:space-between;align-items:center}
+#sop{appearance:none;-webkit-appearance:none;width:48px;height:28px;border-radius:14px;background:#999;position:relative;margin:0}
+#sop::after{content:"";position:absolute;width:24px;height:24px;top:2px;left:2px;border-radius:12px;background:#fff;transition:left .2s}
+#sop:checked{background:#8b4dee}
+#sop:checked::after{left:22px}
+.hinweis{font-size:11px;margin:6px 0 0}
 </style>
 <style id="cue"></style>
 <div id="root">
@@ -128,13 +146,21 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
   </div>
 </div>
 
-  <div id="server" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="waehl"></span></h3>
+  <div id="server" class="seite" hidden><div id="wand"></div>
+<div id="innen">
+<h3><button onclick="auf()">‹</button><span data-i="waehl"></span></h3>
 <div id="listen"></div>
-<details><summary>＋ <span data-i="hinzu"></span></summary><input id="pn" placeholder="Name"><textarea id="nt" rows="2" placeholder="M3U"></textarea><button onclick="speichern()" data-i="laden"></button></details>
+<div class="fuss"><div class="geraet">Mac Address: <b id="mac2"></b> &nbsp; Device Key: <b id="key2"></b></div>
+<div class="rechts">
+<button onclick="neuform.hidden=false">＋ <span data-i="hinzu"></span></button>
+<button onclick="fragen()" data-i="neu"></button>
+<label><span data-i="startpl"></span><input type="checkbox" id="sop" onchange="setze('sop', this.checked ? '1' : '')"></label>
+</div></div>
+<p class="hinweis" data-i="haftung"></p>
+</div>
 <textarea id="t" hidden></textarea>
-<div class="fuss"><div>ID: <b id="mac2"></b> · Key: <b id="key2"></b></div><div>
-<button onclick="fragen()" data-i="neu"></button> <label><span data-i="startpl"></span> <input type="checkbox" id="sop" onchange="setze('sop', this.checked ? '1' : '')"></label></div></div>
-<p data-i="haftung"></p></div>
+<div id="neuform" class="dlg" hidden><div><input id="pn" placeholder="Name"><textarea id="nt" rows="3" placeholder="M3U"></textarea><button onclick="neuform.hidden=true">✕</button><button class="an" onclick="speichern()" data-i="laden"></button></div></div>
+</div>
 <div id="opt" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="einst"></span><span class="ver">V1.0</span><img src="icon.png" alt=""></h3>
 <div id="ebody"><div id="emenu"></div><div id="ewahl"></div></div></div>
 <div id="suche" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="asuche"></span><input id="q" oninput="suchen()"></h3>
@@ -238,6 +264,13 @@ function passe() {
   root.style.transform = hoch ? 'translateX(' + innerWidth + 'px) rotate(90deg)' : '';
 }
 addEventListener('resize', passe);
+const motive = ['🎬','🍿','⚽','📺','🎭','🚀','🎵','🌍','🏔️','🎞️','🏎️','🐬'];
+for (let i = 0; i < 77; i++) {
+  const karte = document.createElement('i'), farbe = i * 47 % 360;
+  karte.textContent = motive[i * 5 % motive.length];
+  karte.style.background = 'linear-gradient(160deg,hsl(' + farbe + ' 65% 62%),hsl(' + (farbe + 50) + ' 60% 28%))';
+  wand.append(karte);
+}
 const tick = () => uhr.textContent = new Date().toLocaleString(lang, {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
 setInterval(tick, 1000);
 setTimeout(tick);
@@ -310,7 +343,7 @@ function speichern() {
   if (!url) return;
   const p = {name: pn.value.trim() || 'Playlist ' + (lies().length + 1), url};
   sichern([...lies(), p]);
-  nt.value = pn.value = '';
+  nt.value = pn.value = ''; neuform.hidden = true;
   zeigeListen(); waehle(p);
 }
 function zeigeListen() {

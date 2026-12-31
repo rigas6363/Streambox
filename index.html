@@ -1,0 +1,167 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>StreamBox</title>
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+body{font-family:-apple-system,sans-serif;background:#000;color:#eee;margin:8px}
+[hidden]{display:none!important}
+button,input,textarea{box-sizing:border-box;width:100%;font-size:14px;padding:10px;margin:2px 0;border:0;border-radius:8px;background:#1c1c1e;color:#eee}
+.an{background:#6c2bd9}
+.kacheln{display:flex;gap:10px;margin:20px 0}
+.kacheln button{font-size:18px;font-weight:bold;padding:36px 4px;background:linear-gradient(135deg,#6c2bd9,#f56e32)}
+#app{display:flex;flex-direction:column;gap:6px}
+#kopf{display:flex;gap:6px}
+#kopf button{width:90px;flex:none}
+#cats{display:flex;overflow-x:auto;gap:4px}
+#cats button{width:auto;flex:none}
+#list button{display:flex;align-items:center;gap:8px;text-align:left}
+#list img{width:32px;height:32px;object-fit:contain}
+#rechts{order:-1}
+video{width:100%;aspect-ratio:16/9;background:#111;border-radius:8px}
+@media (orientation:landscape){
+ #app{display:grid;height:calc(100dvh - 16px);grid-template-columns:minmax(0,28fr) minmax(0,36fr) minmax(0,36fr);grid-template-rows:auto minmax(0,1fr)}
+ #kopf{grid-column:1/-1}
+ #cats{display:block;overflow-y:auto}
+ #cats button{width:100%;display:flex;justify-content:space-between;text-align:left}
+ #list{overflow-y:auto}
+ #rechts{order:0}
+}
+</style>
+
+<div id="home">
+  <h2>StreamBox</h2>
+  <div class="kacheln">
+    <button onclick="oeffne('live')">📺<br>Live-TV</button>
+    <button onclick="oeffne('film')">🎬<br>Filme</button>
+    <button onclick="oeffne('serie')">🎞️<br>Serien</button>
+  </div>
+  <p id="info"></p>
+  <textarea id="t" rows="4" placeholder="M3U-Link oder Playlist-Text"></textarea>
+  <button onclick="speichern()">Playlist laden</button>
+</div>
+
+<div id="app" hidden>
+  <div id="kopf">
+    <button onclick="zurueck()">‹ Zurück</button>
+    <input id="s" placeholder="Suchen" oninput="n=200;liste()">
+  </div>
+  <div id="cats"></div>
+  <div id="list"></div>
+  <div id="rechts">
+    <video id="v" controls playsinline></video>
+    <p id="titel">Kein Sender gewählt</p>
+    <button id="stern" onclick="merken()">☆ Favorit</button>
+  </div>
+</div>
+
+<script>
+let sender = [], art = 'live', wahl = '', n = 200, akt = null;
+let fav = JSON.parse(localStorage.getItem('fav') || '[]');
+const wert = (z, f) => (z.match(new RegExp(f + '="([^"]*)"')) || [])[1] || '';
+const basis = () => sender.filter(x => x.art === art);
+
+async function laden() {
+  let text = t.value.trim();
+  try {
+    if (text.startsWith('http')) text = await (await fetch(text)).text();
+  } catch (e) {
+    info.textContent = 'Link blockiert. Füge den Playlist-Text ein.';
+    return;
+  }
+  sender = []; let z1 = '';
+  for (let z of text.split('\n')) {
+    z = z.trim();
+    if (z.startsWith('#EXTINF')) z1 = z;
+    else if (z.startsWith('http')) {
+      sender.push({
+        url: z,
+        name: z1.slice(z1.lastIndexOf(',') + 1) || z,
+        logo: wert(z1, 'tvg-logo'),
+        gruppe: wert(z1, 'group-title') || 'Ohne Gruppe',
+        art: z.includes('/movie/') ? 'film' : z.includes('/series/') ? 'serie' : 'live'
+      });
+      z1 = '';
+    }
+  }
+  info.textContent = sender.length + ' Einträge geladen';
+}
+function speichern() {
+  try { localStorage.setItem('playlist', t.value); }
+  catch (e) { alert('Playlist ist zu groß zum Speichern.'); }
+  laden();
+}
+function oeffne(a) {
+  art = a; wahl = ''; n = 200; s.value = '';
+  home.hidden = true; app.hidden = false;
+  kategorien(); liste();
+}
+function zurueck() {
+  v.pause(); app.hidden = true; home.hidden = false;
+}
+function kategorien() {
+  const alle = basis(), zahl = {};
+  alle.forEach(x => zahl[x.gruppe] = (zahl[x.gruppe] || 0) + 1);
+  const eintraege = [['', 'Alle', alle.length],
+    ['★', 'Favoriten', alle.filter(x => fav.includes(x.url)).length],
+    ...Object.keys(zahl).map(k => [k, k, zahl[k]])];
+  const oben = cats.scrollTop;
+  cats.textContent = '';
+  eintraege.forEach(([key, name, anzahl]) => {
+    const b = document.createElement('button');
+    const links = document.createElement('span');
+    const rechts = document.createElement('span');
+    links.textContent = name + ' ';
+    rechts.textContent = anzahl;
+    b.append(links, rechts);
+    b.className = key === wahl ? 'an' : '';
+    b.onclick = () => { wahl = key; n = 200; kategorien(); liste(); };
+    cats.append(b);
+  });
+  cats.scrollTop = oben;
+}
+function liste() {
+  const q = s.value.toLowerCase();
+  const treffer = basis().filter(x => x.name.toLowerCase().includes(q) &&
+    (!wahl || (wahl === '★' ? fav.includes(x.url) : x.gruppe === wahl)));
+  list.textContent = '';
+  treffer.slice(0, n).forEach((x, i) => {
+    const b = document.createElement('button');
+    b.append(i + 1);
+    if (x.logo) {
+      const bild = document.createElement('img');
+      bild.loading = 'lazy';
+      bild.onerror = () => bild.remove();
+      bild.src = x.logo;
+      b.append(bild);
+    }
+    b.append(x.name);
+    if (x === akt) b.className = 'an';
+    b.onclick = () => {
+      list.querySelector('.an')?.classList.remove('an');
+      b.className = 'an';
+      akt = x; v.src = x.url; v.play();
+      titel.textContent = x.name;
+      stern.textContent = fav.includes(x.url) ? '★ Favorit' : '☆ Favorit';
+    };
+    list.append(b);
+  });
+  if (treffer.length > n) {
+    const m = document.createElement('button');
+    m.textContent = 'Mehr anzeigen';
+    m.onclick = () => { n += 200; liste(); };
+    list.append(m);
+  }
+}
+function merken() {
+  if (!akt) return;
+  fav = fav.includes(akt.url) ? fav.filter(u => u !== akt.url) : [...fav, akt.url];
+  localStorage.setItem('fav', JSON.stringify(fav));
+  stern.textContent = fav.includes(akt.url) ? '★ Favorit' : '☆ Favorit';
+  kategorien();
+  if (wahl === '★') liste();
+}
+t.value = localStorage.getItem('playlist') || '';
+if (t.value) laden();
+</script>

@@ -97,6 +97,26 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #sop:checked{background:#8b4dee}
 #sop:checked::after{left:22px}
 .hinweis{font-size:11px;margin:6px 0 0}
+#kopf{align-items:center}
+#btitel{font-size:20px;margin-inline-end:auto;padding-inline:6px}
+#kopf #s{flex:0 1 45%}
+#cats button{background:none;padding:12px 10px;font-weight:600}
+#cats button.an{background:#6c2bd9}
+#cats span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#cats span:last-child{flex:none;color:#aaa}
+#list button{background:none;font-weight:600}
+#list button.an{background:#6c2bd9}
+#zu{display:none}
+#v{touch-action:manipulation}
+#app.poster{grid-template-columns:32% 1fr}
+.poster #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;align-content:start}
+.poster #list button{position:relative;aspect-ratio:2/3;padding:0;margin:0;overflow:hidden;background:linear-gradient(160deg,#5b2bb0,#8a3a1c)}
+.poster #list img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.poster #list span{position:absolute;bottom:0;left:0;right:0;padding:8px 4px;background:#000b;font-size:12px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.poster #rechts{display:none}
+.poster.spielt #rechts{display:flex;flex-direction:column;align-items:center;position:absolute;inset:0;z-index:4;background:#000;padding:8px}
+.poster.spielt #v{flex:1;min-height:0}
+.poster.spielt #zu{display:block;align-self:flex-start}
 </style>
 <style id="cue"></style>
 <div id="root">
@@ -133,13 +153,16 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <div id="app" hidden>
   <div id="kopf">
     <button onclick="zurueck()">‹</button>
+    <b id="btitel"></b>
+    <button id="sortb" onclick="az=!az;this.classList.toggle('an',az);liste()">A↕Z</button>
     <input id="s" list="hist" oninput="n=200;liste()" onchange="merkeSuche()">
     <datalist id="hist"></datalist>
     <button onclick="fragen()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5L4 8m0-5v5h5M4 13a8 8 0 0 0 14 5l2-2m0 5v-5h-5"/></svg></button>
   </div>
   <div id="cats"></div>
   <div id="list"></div>
-  <div>
+  <div id="rechts">
+    <button id="zu" onclick="v.pause();app.classList.remove('spielt')">✕</button>
     <video id="v" controls playsinline></video>
     <p id="titel"></p>
     <button id="stern" onclick="merken()">☆</button>
@@ -249,6 +272,7 @@ function suchen() {
 }
 function spiele(x) {
   akt = x;
+  app.classList.add('spielt');
   let url = x.url;
   if (hole('format') === 'm3u8' && x.art === 'live') url = url.replace(/\.ts$/, '.m3u8').replace(/\/(\d+)$/, '/$1.m3u8');
   v.src = url; v.play();
@@ -373,6 +397,9 @@ function fragen() {
 function oeffne(a) {
   art = a; wahl = ''; n = 200; s.value = '';
   home.hidden = true; app.hidden = false;
+  app.classList.toggle('poster', a !== 'live');
+  app.classList.remove('spielt');
+  btitel.textContent = T(a);
   kategorien(); liste();
 }
 function zurueck() { v.pause(); app.hidden = true; home.hidden = false; }
@@ -381,7 +408,8 @@ function kategorien() {
   alle.forEach(x => zahl.set(x.gruppe, (zahl.get(x.gruppe) || 0) + 1));
   const eintraege = [['', T('alle'), alle.length],
     ['★', T('fav'), alle.filter(x => fav.includes(x.url)).length],
-    ['↺', T('zuletzt'), alle.filter(x => liest('zuletzt').includes(x.url)).length],
+    ...(art === 'live' ? [] : [['✚', T('neuk'), T('kurz')]]),
+    ['↺', T(art === 'live' ? 'zuletzt' : 'weiter'), alle.filter(x => liest('zuletzt').includes(x.url)).length],
     ...[...zahl].map(([k, a]) => [k, k, a])];
   const oben = cats.scrollTop;
   cats.textContent = '';
@@ -398,22 +426,28 @@ function kategorien() {
 }
 function liste() {
   const q = s.value.toLowerCase();
-  const treffer = basis().filter(x => x.name.toLowerCase().includes(q) &&
-    (!wahl || (wahl === '★' ? fav.includes(x.url) : wahl === '↺' ? liest('zuletzt').includes(x.url) : x.gruppe === wahl)));
+  let treffer = basis();
+  if (wahl === '✚') treffer = treffer.slice(-60).reverse();
+  else if (wahl === '★') treffer = treffer.filter(x => fav.includes(x.url));
+  else if (wahl === '↺') treffer = liest('zuletzt').map(u => treffer.find(x => x.url === u)).filter(Boolean);
+  else if (wahl) treffer = treffer.filter(x => x.gruppe === wahl);
+  treffer = treffer.filter(x => x.name.toLowerCase().includes(q));
+  if (az) treffer.sort((a, b) => a.name.localeCompare(b.name));
+  const kino = art !== 'live';
   list.textContent = '';
   treffer.slice(0, n).forEach((x, i) => {
-    const b = document.createElement('button');
-    b.append(i + 1);
+    const b = document.createElement('button'), name = document.createElement('span');
+    name.textContent = x.name;
+    if (!kino) b.append(i + 1);
     if (x.logo) {
       const bild = document.createElement('img');
       bild.loading = 'lazy'; bild.onerror = () => bild.remove(); bild.src = x.logo;
       b.append(bild);
     }
-    b.append(x.name);
-    if (akt && x.url === akt.url) b.className = 'an';
+    b.append(name);
+    if (!kino && akt && x.url === akt.url) b.className = 'an';
     b.onclick = () => {
-      list.querySelector('.an')?.classList.remove('an');
-      b.className = 'an';
+      if (!kino) { list.querySelector('.an')?.classList.remove('an'); b.className = 'an'; }
       spiele(x);
     };
     list.append(b);
@@ -425,6 +459,24 @@ function liste() {
     list.append(m);
   }
 }
+let az = false, tipp = 0, gesichert = 0;
+v.addEventListener('click', () => {
+  const jetzt = Date.now();
+  if (jetzt - tipp < 400) {
+    if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); else v.requestFullscreen?.();
+    v.play();
+  }
+  tipp = jetzt;
+});
+v.addEventListener('loadedmetadata', () => {
+  const stelle = JSON.parse(hole('pos', '{}'))[akt?.url];
+  if (akt && akt.art !== 'live' && stelle < v.duration - 30) v.currentTime = stelle;
+});
+v.addEventListener('timeupdate', () => {
+  if (!akt || akt.art === 'live' || Date.now() - gesichert < 5000 || !v.currentTime) return;
+  gesichert = Date.now();
+  setze('pos', JSON.stringify({...JSON.parse(hole('pos', '{}')), [akt.url]: v.currentTime}));
+});
 function merken() {
   if (!akt) return;
   fav = fav.includes(akt.url) ? fav.filter(u => u !== akt.url) : [...fav, akt.url];
@@ -529,7 +581,10 @@ function einstellungen() {
       punkt = k; einstellungen();
     }));
   const wahlen = (liste, aktiv, setzen) => liste.forEach(([w, name]) => knopf(ewahl, name, w === aktiv, () => { setzen(w); einstellungen(); }));
-  const verlaufOhne = teil => () => setze('zuletzt', JSON.stringify(liest('zuletzt').filter(u => !u.includes(teil))));
+  const verlaufOhne = teil => () => {
+    setze('zuletzt', JSON.stringify(liest('zuletzt').filter(u => !u.includes(teil))));
+    setze('pos', JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(hole('pos', '{}'))).filter(([u]) => !u.includes(teil)))));
+  };
   if (punkt === 'sprache') wahlen([['en','English'],['ar','العربية'],['fr','Français'],['de','Deutsch'],['it','Italiano'],['tr','Türkçe'],['el','Ελληνικά']], lang, sprache);
   if (punkt === 'hid') [...new Set(sender.map(x => x.gruppe))].forEach(g => {
     const weg = liest('versteckt').includes(g);
@@ -553,7 +608,7 @@ function einstellungen() {
   if (punkt === 'filmv') loeschen(T('delfilm'), verlaufOhne('/movie/'));
   if (punkt === 'serienv') loeschen(T('delserie'), verlaufOhne('/series/'));
   if (punkt === 'cache') loeschen(T('delcache'), () => {
-    fav = []; ['fav', 'zuletzt', 'hist'].forEach(k => localStorage.removeItem(k)); verlauf();
+    fav = []; ['fav', 'zuletzt', 'hist', 'pos'].forEach(k => localStorage.removeItem(k)); verlauf();
   });
   if (punkt === 'kind') {
     neu('h2', T('kind'));
@@ -587,6 +642,10 @@ fr:['Effacer l’historique séries','Faible','Élevé','Extrême','Remarque : l
 it:['Cancella cronologia serie','Basso','Alto','Estremo','Nota: l’iPhone gestisce da sé il buffer. La scelta viene solo salvata.','Se un canale non parte, cambia formato. L’iPhone preferisce .m3u8','Imposta la grandezza dei sottotitoli.','Cancella la cronologia dei film.','Cancella la cronologia delle serie.','Cancella cronologia, preferiti e ricerche.','Non si può annullare. Sei sicuro?','Sì, cancella','Nuovo PIN (4 cifre)','Conferma PIN','Blocca','I PIN devono coincidere (4 cifre).']};
 K.push('serienv','niedrig','hoch','extrem','bufinfo','fmtinfo','subinfo','delfilm','delserie','delcache','sicher','jaweg','neupin','best','sperren','falsch');
 for (const l in Q) L[l].push(...Q[l]);
+const R = {de:['Neu','Kürzlich hinzugefügt','Weiterschauen'], en:['New','Recently added','Continue watching'], tr:['Yeni','Son eklenenler','İzlemeye devam'],
+ ar:['جديد','أضيف مؤخراً','متابعة المشاهدة'], el:['Νέα','Πρόσφατες προσθήκες','Συνέχεια'], fr:['Nouveau','Ajouts récents','Reprendre'], it:['Nuovi','Aggiunti di recente','Continua a guardare']};
+K.push('neuk','kurz','weiter');
+for (const l in R) L[l].push(...R[l]);
 sprache(hole('lang', 'de'));
 zeigeListen();
 if (t.value) laden();

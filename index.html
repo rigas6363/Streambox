@@ -31,7 +31,9 @@ video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px}
 .seite label{display:block;margin:10px 0}
 .seite button{margin:4px 4px 4px 0}
 #marke{display:flex;align-items:center;gap:8px;font-size:13px;color:#bbb}
-#marke img{width:36px;height:36px;border-radius:9px}
+#marke img{width:64px;height:64px;border-radius:15px}
+#uhr{display:inline-block;margin-top:4px;padding:4px 8px;font-size:12px;background:#000a;border:1px solid #333;border-radius:8px}
+.kacheln button{height:125px!important}
 #treffer button{display:block;width:100%;text-align:left}
 #home{display:flex;flex-direction:column;height:100%;overflow-y:auto}
 .kacheln{flex:1;display:flex;justify-content:center;align-items:center;gap:20px}
@@ -41,15 +43,28 @@ video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px}
 .unten>div:last-child button{display:flex;align-items:center;gap:8px;font-size:17px;padding:14px 18px;border-radius:14px}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kacheln svg{width:52px;height:52px}
+#daten{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.karte{display:flex;align-items:center;gap:10px;background:#1a1822;border-radius:12px;padding:12px;font-size:14px}
+.karte i{display:flex;padding:6px;border:2px solid #8b4dee;border-radius:50%;color:#8b4dee}
+.karte i svg{width:18px;height:18px}
+.karte b{margin-inline-start:auto;font-weight:500;text-align:end;overflow-wrap:anywhere}
+#suche{flex-direction:column}
+#suche:not([hidden]){display:flex}
+#suche h3 input{margin-inline-start:auto;width:45%}
+#sbody{flex:1;min-height:0;display:grid;grid-template-columns:30% 1fr;gap:12px}
+#reiter button{display:block;width:100%;text-align:start;background:none;font-weight:600;padding:14px}
+#reiter button.an{background:#6c2bd9}
+#treffer{overflow:auto}
+.leer{margin-top:18%;text-align:center;font-size:24px;font-weight:700;color:#ffffff25}
 </style>
 <style id="cue"></style>
 <div id="root">
 
 <div id="home">
   <div class="oben">
-    <div><h2>StreamBox</h2><div id="marke"><img src="icon.png" alt=""><span id="ort"></span></div></div>
+    <div><h2>StreamBox</h2><div id="marke"><img src="icon.png" alt=""><div><div id="ort"></div><div id="uhr"></div></div></div></div>
     <div>
-    <button onclick="auf(suche)"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg></button>
+    <button onclick="auf(suche);suchen()"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg></button>
     <button onclick="profil()"><svg viewBox="0 0 24 24"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-8 15-8 16 0"/></svg></button>
     <button onclick="laden()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5L4 8m0-5v5h5M4 13a8 8 0 0 0 14 5l2-2m0 5v-5h-5"/></svg></button>
     </div>
@@ -108,8 +123,9 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
     <button onclick="verlaufLeeren()" data-i="verlauf"></button>
   </div>
 
-<div id="suche" class="seite" hidden><h3><button onclick="auf()">‹</button><input id="q" oninput="suchen()"></h3><div id="treffer"></div></div>
-<div id="prof" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="profil"></span></h3><div id="daten" class="box"></div></div>
+<div id="suche" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="asuche"></span><input id="q" oninput="suchen()"></h3>
+<div id="sbody"><div id="reiter"></div><div id="treffer"></div></div></div>
+<div id="prof" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="profil"></span></h3><div id="daten"></div></div>
 </div>
 <script>
 const K = ['live','film','serie','server','einst','laden','sprache','unter','cache','verlauf','appab','linkab','suchen','alle','fav','mehr','geladen','blockiert','dreh'];
@@ -139,34 +155,53 @@ const M = {
 };
 K.push('klein','mittel','gross','profil','user','verb','test','ja','nein','status','zahlam','zahlab','keine','aktiv','aus');
 for (const l in M) L[l].push(...M[l]);
+const N = {de:['Allgemeine Suche','Erstellt am','Ablauf','Gib etwas zum Suchen ein'], en:['Search all','Created on','Expires','Type something to search'],
+ tr:['Genel arama','Oluşturulma','Bitiş','Aramak için yazın'], ar:['البحث العام','تاريخ الإنشاء','الانتهاء','اكتب للبحث'], el:['Γενική αναζήτηση','Δημιουργία','Λήξη','Γράψτε για αναζήτηση']};
+K.push('asuche','erstellt','ablauf','tippe');
+for (const l in N) L[l].push(...N[l]);
+let tab = 'live';
+const icon = d => '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
 let konto = null;
 function profil() {
   const test = !hole('bezahlt'), ende = +hole('start') + 30 * 864e5;
-  const zeilen = [['user', konto?.username || '–'],
-    ['verb', konto?.max_connections ? konto.active_cons + ' / ' + konto.max_connections : navigator.onLine ? 'Online' : 'Offline'],
-    ['test', T(test ? 'ja' : 'nein')],
-    ['status', T(Date.now() < ende ? 'aktiv' : 'aus')],
-    ['zahlam', T('keine')], ['zahlab', T('keine')], ['appab', datum(new Date(ende))]];
+  const person = 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-8 15-8 16 0', kal = 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4';
+  const ok = Date.now() < ende && (!konto?.status || konto.status === 'Active');
+  const karten = [['user', konto?.username || '–', person],
+    ['status', T(ok ? 'aktiv' : 'aus'), 'M7 18h11a4 4 0 0 0 0-8 6 6 0 0 0-11-1 4.5 4.5 0 0 0 0 9z'],
+    ['verb', konto?.max_connections || '–', 'M10 14l4-4M9 7l2-2a5 5 0 0 1 7 7l-2 2M15 17l-2 2a5 5 0 0 1-7-7l2-2'],
+    ['ablauf', datum(new Date(ende)), kal],
+    ['test', T(test ? 'ja' : 'nein'), person],
+    ['erstellt', datum(new Date(+hole('start'))), kal]];
   daten.textContent = '';
-  zeilen.forEach(([k, w]) => { const d = document.createElement('div'); d.textContent = T(k) + ': ' + w; daten.append(d); });
+  karten.forEach(([k, w, d]) => {
+    const karte = document.createElement('div'), i = document.createElement('i'), name = document.createElement('span'), wertfeld = document.createElement('b');
+    karte.className = 'karte'; i.innerHTML = icon(d); name.textContent = T(k); wertfeld.textContent = w;
+    if (k === 'status') wertfeld.style.color = ok ? '#2ee66b' : '#ff5a5a';
+    karte.append(i, name, wertfeld); daten.append(karte);
+  });
   auf(prof);
 }
 function suchen() {
+  reiter.textContent = '';
+  ['live', 'film', 'serie'].forEach(a => {
+    const b = document.createElement('button');
+    b.textContent = T(a); b.className = a === tab ? 'an' : '';
+    b.onclick = () => { tab = a; suchen(); };
+    reiter.append(b);
+  });
+  q.placeholder = T('suchen') + ': ' + T(tab);
   treffer.textContent = '';
   const w = q.value.toLowerCase();
-  if (!w) return;
-  ['live', 'film', 'serie'].forEach(a => {
-    const funde = sender.filter(x => x.art === a && x.name.toLowerCase().includes(w)).slice(0, 30);
-    if (!funde.length) return;
-    const kopf = document.createElement('h4');
-    kopf.textContent = T(a);
-    treffer.append(kopf);
-    funde.forEach(x => {
-      const b = document.createElement('button');
-      b.textContent = x.name;
-      b.onclick = () => { auf(); oeffne(a); spiele(x); liste(); };
-      treffer.append(b);
-    });
+  if (!w) {
+    const leer = document.createElement('div');
+    leer.className = 'leer'; leer.textContent = T('tippe'); treffer.append(leer);
+    return;
+  }
+  sender.filter(x => x.art === tab && x.name.toLowerCase().includes(w)).slice(0, 100).forEach(x => {
+    const b = document.createElement('button');
+    b.textContent = x.name;
+    b.onclick = () => { auf(); oeffne(x.art); spiele(x); liste(); };
+    treffer.append(b);
   });
 }
 function spiele(x) {
@@ -182,9 +217,12 @@ function passe() {
   root.style.transform = hoch ? 'translateX(' + innerWidth + 'px) rotate(90deg)' : '';
 }
 addEventListener('resize', passe);
+const tick = () => uhr.textContent = new Date().toLocaleString(lang, {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
+setInterval(tick, 1000);
+setTimeout(tick);
 passe();
 fetch('https://get.geojs.io/v1/ip/geo.json').then(r => r.json())
-  .then(d => ort.textContent = [d.city, d.country].filter(Boolean).join(', ')).catch(() => {});
+  .then(d => ort.textContent = [d.region, d.country].filter(Boolean).join(', ')).catch(() => {});
 
 function sprache(x) {
   lang = x; setze('lang', x); sp.value = x;

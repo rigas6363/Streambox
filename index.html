@@ -56,6 +56,15 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #reiter button.an{background:#6c2bd9}
 #treffer{overflow:auto}
 .leer{margin-top:18%;text-align:center;font-size:24px;font-weight:700;color:#ffffff25}
+.pl{display:flex;align-items:center;gap:12px;margin:8px 0}
+.pl>button:first-child{display:flex;align-items:center;gap:12px;text-align:start;background:none;flex:1}
+.pl img{width:60px;height:60px;border-radius:14px;background:#2a1150}
+.pl.an{background:none}.pl.an img{outline:3px solid #8b4dee}
+.fuss{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;border-bottom:1px solid #444;padding-bottom:8px}
+#nt,#pn{display:block;width:100%;margin:4px 0}
+.dlg{position:absolute;inset:0;z-index:8;background:#000b;display:flex;align-items:center;justify-content:center}
+.dlg>div{background:#1f1d27;border-radius:20px;padding:18px;width:320px}
+.dlg button{width:48%;margin:1%}
 </style>
 <style id="cue"></style>
 <div id="root">
@@ -66,7 +75,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
     <div>
     <button onclick="auf(suche);suchen()"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg></button>
     <button onclick="profil()"><svg viewBox="0 0 24 24"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-8 15-8 16 0"/></svg></button>
-    <button onclick="laden()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5L4 8m0-5v5h5M4 13a8 8 0 0 0 14 5l2-2m0 5v-5h-5"/></svg></button>
+    <button onclick="fragen()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5L4 8m0-5v5h5M4 13a8 8 0 0 0 14 5l2-2m0 5v-5h-5"/></svg></button>
     </div>
   </div>
   <div class="kacheln">
@@ -83,7 +92,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
       <div>ID: <b id="mac"></b> · Key: <b id="key"></b></div>
     </div>
     <div>
-      <button onclick="auf(server)"><svg viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/></svg><span data-i="server"></span></button>
+      <button onclick="auf(server);zeigeListen()"><svg viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/></svg><span data-i="server"></span></button>
       <button onclick="auf(opt)"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4"/></svg><span data-i="einst"></span></button>
     </div>
   </div>
@@ -94,7 +103,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
     <button onclick="zurueck()">‹</button>
     <input id="s" list="hist" oninput="n=200;liste()" onchange="merkeSuche()">
     <datalist id="hist"></datalist>
-    <button onclick="laden()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5L4 8m0-5v5h5M4 13a8 8 0 0 0 14 5l2-2m0 5v-5h-5"/></svg></button>
+    <button onclick="fragen()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5L4 8m0-5v5h5M4 13a8 8 0 0 0 14 5l2-2m0 5v-5h-5"/></svg></button>
   </div>
   <div id="cats"></div>
   <div id="list"></div>
@@ -105,12 +114,14 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
   </div>
 </div>
 
-  <div id="server" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="server"></span></h3>
-    <textarea id="t" rows="3" placeholder="M3U"></textarea>
-    <button onclick="speichern()" data-i="laden"></button>
-  </div>
-
-  <div id="opt" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="einst"></span></h3>
+  <div id="server" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="waehl"></span></h3>
+<div id="listen"></div>
+<details><summary>＋ <span data-i="hinzu"></span></summary><input id="pn" placeholder="Name"><textarea id="nt" rows="2" placeholder="M3U"></textarea><button onclick="speichern()" data-i="laden"></button></details>
+<textarea id="t" hidden></textarea>
+<div class="fuss"><div>ID: <b id="mac2"></b> · Key: <b id="key2"></b></div><div>
+<button onclick="fragen()" data-i="neu"></button> <label><span data-i="startpl"></span> <input type="checkbox" id="sop" onchange="setze('sop', this.checked ? '1' : '')"></label></div></div>
+<p data-i="haftung"></p></div>
+<div id="opt" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="einst"></span></h3>
     <label><span data-i="sprache"></span> <select id="sp" onchange="sprache(this.value)">
       <option value="de">Deutsch</option><option value="en">English</option>
       <option value="tr">Türkçe</option><option value="ar">العربية</option>
@@ -125,6 +136,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 
 <div id="suche" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="asuche"></span><input id="q" oninput="suchen()"></h3>
 <div id="sbody"><div id="reiter"></div><div id="treffer"></div></div></div>
+<div id="frage" class="dlg" hidden><div><b data-i="ftitel"></b><p data-i="ftext"></p><button onclick="frage.hidden=true" data-i="ab"></button><button class="an" onclick="frage.hidden=true;laden()" data-i="neu"></button></div></div>
 <div id="prof" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="profil"></span></h3><div id="daten"></div></div>
 </div>
 <script>
@@ -271,13 +283,50 @@ async function linkAblauf(url) {
   try {
     const d = await (await fetch(url.replace('get.php', 'player_api.php'))).json();
     konto = d.user_info;
+    if (d.user_info.exp_date) sichern(lies().map(p => p.url === url ? {...p, ende: d.user_info.exp_date * 1000} : p));
     if (d.user_info.exp_date) linkab.textContent = datum(new Date(d.user_info.exp_date * 1000));
   } catch (e) {}
 }
+const lies = () => JSON.parse(hole('listen', '[]'));
+function sichern(x) {
+  try { setze('listen', JSON.stringify(x)); } catch (e) { alert('Speicher voll'); }
+}
+function waehle(p) {
+  t.value = p.url;
+  try { setze('playlist', p.url); } catch (e) {}
+  auf(); laden();
+}
 function speichern() {
-  try { setze('playlist', t.value); } catch (e) { alert('Playlist zu groß zum Speichern.'); }
-  auf();
-  laden();
+  const url = nt.value.trim();
+  if (!url) return;
+  const p = {name: pn.value.trim() || 'Playlist ' + (lies().length + 1), url};
+  sichern([...lies(), p]);
+  nt.value = pn.value = '';
+  zeigeListen(); waehle(p);
+}
+function zeigeListen() {
+  listen.textContent = '';
+  lies().forEach((p, i) => {
+    const zeile = document.createElement('div'), b = document.createElement('button'), weg = document.createElement('button');
+    const bild = document.createElement('img'), text = document.createElement('div'), name = document.createElement('b'), ablauf = document.createElement('div');
+    zeile.className = p.url === t.value ? 'pl an' : 'pl';
+    bild.src = 'icon.png'; name.textContent = p.name;
+    ablauf.textContent = p.ende ? T('laeuft') + ': ' + Math.max(0, Math.ceil((p.ende - Date.now()) / 864e5)) + ' ' + T('tage') : T('unbekannt');
+    text.append(name, ablauf); b.append(bild, text);
+    b.onclick = () => waehle(p);
+    weg.textContent = '✕';
+    weg.onclick = () => {
+      if (!confirm(p.name + ' ✕ ?')) return;
+      sichern(lies().filter((_, k) => k !== i));
+      if (p.url === t.value) { t.value = ''; setze('playlist', ''); sender = []; info.textContent = ''; }
+      zeigeListen();
+    };
+    zeile.append(b, weg); listen.append(zeile);
+  });
+}
+function fragen() {
+  if (!t.value) { auf(server); zeigeListen(); return; }
+  frage.hidden = false;
 }
 function oeffne(a) {
   art = a; wahl = ''; n = 200; s.value = '';
@@ -362,8 +411,20 @@ if (!hole('mac')) { setze('mac', zufall(6).join(':')); setze('key', zufall(4).jo
 mac.textContent = hole('mac');
 key.textContent = hole('key');
 t.value = hole('playlist', '');
+const W = {de:['Wählen Sie Ihre Wiedergabeliste','Läuft ab in','Tage','Ablauf unbekannt','Neu laden','Start mit Playlist','Playlist hinzufügen','Playlist aktualisieren?','Möchtest du deine aktuelle Playlist erneut herunterladen?','Abbrechen','StreamBox ist ein Medienplayer ohne eigene Inhalte. Du brauchst eigene, legale Playlists.'],
+ en:['Choose your playlist','Expires in','days','Expiry unknown','Reload','Start on playlist','Add playlist','Refresh playlist?','Download your current playlist again?','Cancel','StreamBox is a media player without content. Use your own legal playlists.'],
+ tr:['Listenizi seçin','Kalan süre','gün','Bitiş bilinmiyor','Yeniden yükle','Listeyle başla','Liste ekle','Liste yenilensin mi?','Mevcut liste tekrar indirilsin mi?','İptal','StreamBox içerik sunmayan bir oynatıcıdır. Kendi yasal listenizi kullanın.'],
+ ar:['اختر قائمة التشغيل','تنتهي خلال','يوم','الانتهاء غير معروف','إعادة التحميل','البدء بالقوائم','إضافة قائمة','تحديث القائمة؟','هل تريد تنزيل القائمة الحالية مرة أخرى؟','إلغاء','ستريم بوكس مشغل بدون محتوى. استخدم قوائمك القانونية.'],
+ el:['Επιλέξτε λίστα','Λήγει σε','ημέρες','Άγνωστη λήξη','Επαναφόρτωση','Έναρξη με λίστα','Προσθήκη λίστας','Ανανέωση λίστας;','Να κατέβει ξανά η τρέχουσα λίστα;','Άκυρο','Το StreamBox είναι player χωρίς περιεχόμενο. Χρησιμοποιήστε νόμιμες λίστες.']};
+K.push('waehl','laeuft','tage','unbekannt','neu','startpl','hinzu','ftitel','ftext','ab','haftung');
+for (const l in W) L[l].push(...W[l]);
+if (t.value && !lies().length) sichern([{name: 'Playlist 1', url: t.value}]);
+mac2.textContent = hole('mac'); key2.textContent = hole('key');
+sop.checked = !!hole('sop');
+if (sop.checked) { auf(server); }
 sprache(lang);
 untertitel(hole('ut', '100'));
 verlauf();
+zeigeListen();
 if (t.value) laden();
 </script>

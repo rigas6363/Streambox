@@ -1,0 +1,9 @@
+#EXTM3U
+#EXTINF:-1 tvg-logo="https://rigas6363.github.io/Streambox/icon.png" group-title="Test-Sender",Test 1
+https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
+#EXTINF:-1 tvg-logo="https://rigas6363.github.io/Streambox/icon.png" group-title="Test-Sender",Test 2
+https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8
+#EXTINF:-1 tvg-logo="https://rigas6363.github.io/Streambox/icon.png" group-title="Test-Filme",Testfilm
+https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8#/movie/
+#EXTINF:-1 tvg-logo="https://rigas6363.github.io/Streambox/icon.png" group-title="Test-Serien",Testfolge 1
+https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8#/series/

@@ -1,5 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: http: data:; media-src https: http: blob:; connect-src https: http:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -592,6 +594,11 @@ for (const l in Z) L[l].push(...Z[l]);
 let punkt = 'sprache';
 const b64 = x => btoa(String.fromCharCode(...new Uint8Array(x)));
 const bytes = n => crypto.getRandomValues(new Uint8Array(n));
+async function hashPin(pin) {
+  const daten = new TextEncoder().encode(hole('mac') + ':' + pin);
+  return b64(await crypto.subtle.digest('SHA-256', daten));
+}
+if (/^\d{4}$/.test(hole('pin', ''))) hashPin(hole('pin')).then(x => setze('pin', x));
 async function pinOk() {
   if (!hole('pin')) return true;
   if (hole('face')) try {
@@ -599,7 +606,14 @@ async function pinOk() {
       allowCredentials: [{type: 'public-key', id: Uint8Array.from(atob(hole('face')), c => c.charCodeAt(0))}]}});
     return true;
   } catch (e) {}
-  return prompt(T('pin')) === hole('pin');
+  if (Date.now() < +hole('gesperrt', '0')) { alert('⏳ 60 s'); return false; }
+  const eingabe = prompt(T('pin'));
+  if (eingabe === null) return false;
+  if (await hashPin(eingabe) === hole('pin')) { setze('fehler', '0'); return true; }
+  const fehler = +hole('fehler', '0') + 1;
+  setze('fehler', String(fehler % 5));
+  if (fehler >= 5) setze('gesperrt', String(Date.now() + 60000));
+  return false;
 }
 async function faceId(an) {
   if (!an) { if (await pinOk()) setze('face', ''); }
@@ -678,10 +692,10 @@ function einstellungen() {
       const f = neu('input', '', 'pinfeld');
       f.type = 'password'; f.inputMode = 'numeric'; f.maxLength = 4; f.placeholder = T(k); return f;
     });
-    neu('button', T('sperren'), 'gross an').onclick = () => {
+    neu('button', T('sperren'), 'gross an').onclick = async () => {
       const [x, y] = felder.map(f => f.value);
       if (!/^\d{4}$/.test(x) || x !== y) { alert(T('falsch')); return; }
-      setze('pin', x); einstellungen();
+      setze('pin', await hashPin(x)); einstellungen();
     };
   }
 }

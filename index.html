@@ -165,7 +165,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
       <div>ID: <b id="mac"></b> · Key: <b id="key"></b></div>
     </div>
     <div>
-      <button onclick="auf(server);zeigeListen()"><svg viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/></svg><span data-i="server"></span></button>
+      <button onclick="auf(server);zeigeListen();sync()"><svg viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/></svg><span data-i="server"></span></button>
       <button onclick="auf(opt);einstellungen()"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4"/></svg><span data-i="einst"></span></button>
     </div>
   </div>
@@ -202,6 +202,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <label><span data-i="startpl"></span><input type="checkbox" id="sop" onchange="setze('sop', this.checked ? '1' : '')"></label>
 </div></div>
 <p class="hinweis" data-i="haftung"></p>
+<p class="hinweis"><a href="https://streambox.resit-yilmaz63.workers.dev" target="_blank" rel="noopener" style="color:#c9a6ff">🌐 streambox.resit-yilmaz63.workers.dev</a></p>
 </div>
 <textarea id="t" hidden></textarea>
 <div id="neuform" class="dlg" hidden><div><input id="pn" placeholder="Name"><textarea id="nt" rows="3" placeholder="M3U"></textarea><button onclick="neuform.hidden=true">✕</button><button class="an" onclick="speichern()" data-i="laden"></button></div></div>
@@ -210,7 +211,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <div id="ebody"><div id="emenu"></div><div id="ewahl"></div></div></div>
 <div id="suche" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="asuche"></span><input id="q" oninput="suchen()"></h3>
 <div id="sbody"><div id="reiter"></div><div id="treffer"></div></div></div>
-<div id="frage" class="dlg" hidden><div><b data-i="ftitel"></b><p data-i="ftext"></p><button onclick="frage.hidden=true" data-i="ab"></button><button class="an" onclick="frage.hidden=true;laden()" data-i="neu"></button></div></div>
+<div id="frage" class="dlg" hidden><div><b data-i="ftitel"></b><p data-i="ftext"></p><button onclick="frage.hidden=true" data-i="ab"></button><button class="an" onclick="frage.hidden=true;sync().then(laden)" data-i="neu"></button></div></div>
 <div id="prof" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="profil"></span></h3><div id="daten"></div></div>
 </div>
 <script>
@@ -407,11 +408,24 @@ function zeigeListen() {
     weg.onclick = () => {
       if (!confirm(p.name + ' ✕ ?')) return;
       sichern(lies().filter((_, k) => k !== i));
+      setze('weg', JSON.stringify([...JSON.parse(hole('weg', '[]')), p.url]));
       if (p.url === t.value) { t.value = ''; setze('playlist', ''); sender = []; info.textContent = ''; }
       zeigeListen();
     };
     zeile.append(b, weg); listen.append(zeile);
   });
+}
+const SERVER = 'https://streambox.resit-yilmaz63.workers.dev';
+async function sync() {
+  try {
+    const r = await fetch(SERVER + '/api/anmelden', {method: 'POST', body: JSON.stringify({mac: hole('mac'), key: hole('key')})});
+    if (!r.ok) return;
+    const d = await r.json(), weg = JSON.parse(hole('weg', '[]'));
+    const neue = d.listen.filter(p => !weg.includes(p.url) && !lies().some(a => a.url === p.url));
+    if (neue.length) sichern([...lies(), ...neue]);
+    zeigeListen();
+    if (!t.value && neue.length) { t.value = neue[0].url; setze('playlist', t.value); await laden(); zeigeListen(); }
+  } catch (e) {}
 }
 function fragen() {
   if (!t.value) { auf(server); zeigeListen(); return; }
@@ -720,4 +734,6 @@ for (const l in G) L[l].push(...G[l]);
 sprache(hole('lang', 'de'));
 zeigeListen();
 if (t.value) laden();
+sync();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 </script>

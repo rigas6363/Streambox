@@ -211,6 +211,8 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <div id="ebody"><div id="emenu"></div><div id="ewahl"></div></div></div>
 <div id="suche" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="asuche"></span><input id="q" oninput="suchen()"></h3>
 <div id="sbody"><div id="reiter"></div><div id="treffer"></div></div></div>
+<div id="sperre" class="seite" style="z-index:20;text-align:center" hidden><h2>🔒 StreamBox</h2><p data-i="gesperrt"></p><p><b id="smac"></b></p>
+<p><a href="https://streambox.resit-yilmaz63.workers.dev" target="_blank" rel="noopener" style="color:#c9a6ff">streambox.resit-yilmaz63.workers.dev</a></p><button onclick="sync()" data-i="nochmal"></button></div>
 <div id="frage" class="dlg" hidden><div><b data-i="ftitel"></b><p data-i="ftext"></p><button onclick="frage.hidden=true" data-i="ab"></button><button class="an" onclick="frage.hidden=true;sync().then(laden)" data-i="neu"></button></div></div>
 <div id="prof" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="profil"></span></h3><div id="daten"></div></div>
 </div>
@@ -252,13 +254,13 @@ let tab = 'live';
 const icon = d => '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
 let konto = null;
 function profil() {
-  const test = !hole('bezahlt'), ende = +hole('start') + 30 * 864e5;
+  const test = !hole('bezahlt'), bis = ende();
   const person = 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-8 15-8 16 0', kal = 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4';
-  const ok = Date.now() < ende && (!konto?.status || konto.status === 'Active');
+  const ok = Date.now() < bis && (!konto?.status || konto.status === 'Active');
   const karten = [['user', konto?.username || '–', person],
     ['status', T(ok ? 'aktiv' : 'aus'), 'M7 18h11a4 4 0 0 0 0-8 6 6 0 0 0-11-1 4.5 4.5 0 0 0 0 9z'],
     ['verb', konto?.max_connections || '–', 'M10 14l4-4M9 7l2-2a5 5 0 0 1 7 7l-2 2M15 17l-2 2a5 5 0 0 1-7-7l2-2'],
-    ['ablauf', datum(new Date(ende)), kal],
+    ['ablauf', datum(new Date(bis)), kal],
     ['test', T(test ? 'ja' : 'nein'), person],
     ['erstellt', datum(new Date(+hole('start'))), kal]];
   daten.textContent = '';
@@ -332,7 +334,7 @@ function sprache(x) {
   document.documentElement.dir = x === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-i]').forEach(e => e.textContent = T(e.dataset.i));
   s.placeholder = T('suchen');
-  appab.textContent = datum(new Date(+hole('start') + 30 * 864e5));
+  appab.textContent = datum(new Date(ende()));
 }
 function untertitel(x) {
   setze('ut', x);
@@ -420,12 +422,20 @@ async function sync() {
   try {
     const r = await fetch(SERVER + '/api/anmelden', {method: 'POST', body: JSON.stringify({mac: hole('mac'), key: hole('key')})});
     if (!r.ok) return;
-    const d = await r.json(), weg = JSON.parse(hole('weg', '[]'));
+    const d = await r.json();
+    if (d.ablauf) { setze('ablauf', d.ablauf); setze('bezahlt', d.bezahlt ? '1' : ''); appab.textContent = datum(new Date(d.ablauf)); pruefe(); }
+    const weg = JSON.parse(hole('weg', '[]'));
     const neue = d.listen.filter(p => !weg.includes(p.url) && !lies().some(a => a.url === p.url));
     if (neue.length) sichern([...lies(), ...neue]);
     zeigeListen();
     if (!t.value && neue.length) { t.value = neue[0].url; setze('playlist', t.value); await laden(); zeigeListen(); }
   } catch (e) {}
+}
+function ende() { return +hole('ablauf') || +hole('start') + 14 * 864e5; }
+function pruefe() {
+  const zu = Date.now() > ende();
+  sperre.hidden = !zu;
+  if (zu) { v.pause(); smac.textContent = 'Mac Address: ' + hole('mac') + ' · Device Key: ' + hole('key'); }
 }
 function fragen() {
   if (!t.value) { auf(server); zeigeListen(); return; }
@@ -731,7 +741,13 @@ const G = {de:['Keine Programminfo verfügbar','Jetzt','Danach','Lege zuerst unt
  ar:['لا توجد معلومات البرنامج','الآن','التالي','عيّن رمزاً أولاً.'], el:['Δεν υπάρχουν πληροφορίες','Τώρα','Μετά','Ορίστε πρώτα PIN.'], fr:['Aucune info programme','Maintenant','Ensuite','Définissez d’abord un PIN.'], it:['Nessuna info programma','Ora','Dopo','Imposta prima un PIN.']};
 K.push('keinepg','jetzt','danach','erstpin');
 for (const l in G) L[l].push(...G[l]);
+const H = {de:['Deine Testphase ist abgelaufen. Bitte aktiviere dieses Gerät.','Erneut prüfen'], en:['Your trial has ended. Please activate this device.','Check again'], tr:['Deneme süresi bitti. Lütfen cihazı etkinleştirin.','Tekrar kontrol et'],
+ ar:['انتهت الفترة التجريبية. يرجى تفعيل الجهاز.','تحقق مجدداً'], el:['Η δοκιμή έληξε. Ενεργοποιήστε τη συσκευή.','Έλεγχος ξανά'], fr:['Votre essai est terminé. Activez cet appareil.','Revérifier'], it:['La prova è scaduta. Attiva il dispositivo.','Ricontrolla']};
+K.push('gesperrt','nochmal');
+for (const l in H) L[l].push(...H[l]);
 sprache(hole('lang', 'de'));
+pruefe();
+setInterval(pruefe, 60000);
 zeigeListen();
 if (t.value) laden();
 sync();

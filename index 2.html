@@ -1,0 +1,755 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: http: data:; media-src https: http: blob:; connect-src https: http:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>StreamBox</title>
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+body{font-family:-apple-system,sans-serif;margin:0;overflow:hidden;color:#eee;background:repeating-linear-gradient(45deg,#0000 0 90px,#ffffff10 90px 150px,#0003 150px 156px),radial-gradient(circle at 80% 0,#5b2bb0,transparent 55%),radial-gradient(circle at 0 100%,#8a3a1c,transparent 55%),#1d1930 fixed}
+[hidden]{display:none!important}
+button,input,textarea,select{box-sizing:border-box;font:14px -apple-system,sans-serif;padding:9px 12px;border:0;border-radius:10px;background:#1c1c22;color:#eee}
+.an{background:#6c2bd9}
+.oben,.unten{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h2{margin:4px 0}
+.box{font-size:12px;line-height:1.6;background:#000a;border:1px solid #333;border-radius:10px;padding:8px 12px}
+.panel{background:#111116;border-radius:12px;padding:10px;margin:8px 0}
+.panel>*{margin:3px}
+#t{width:100%}
+#app{display:grid;height:100%;gap:6px;grid-template-columns:minmax(0,28fr) minmax(0,36fr) minmax(0,36fr);grid-template-rows:auto minmax(0,1fr)}
+#kopf{grid-column:1/-1;display:flex;gap:6px}
+#s{flex:1}
+#cats,#list{overflow-y:auto}
+#cats button,#list button{width:100%;margin-bottom:3px;display:flex;align-items:center;gap:8px;text-align:left}
+#cats button{justify-content:space-between}
+#list img{width:32px;height:32px;object-fit:contain}
+video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px}
+#root{position:fixed;top:0;left:0;box-sizing:border-box;transform-origin:0 0;padding:8px max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left))}
+#root.hoch{padding:8px max(8px,env(safe-area-inset-bottom)) 8px max(8px,env(safe-area-inset-top))}
+.seite{position:absolute;inset:0;z-index:5;overflow:auto;background:#0b0912;padding:inherit}
+.seite h3{margin:4px 0 12px;display:flex;gap:12px;align-items:center}
+.seite label{display:block;margin:10px 0}
+.seite button{margin:4px 4px 4px 0}
+#marke{display:flex;align-items:center;gap:8px;font-size:13px;color:#bbb}
+#marke img{width:64px;height:64px;border-radius:15px}
+#uhr{display:inline-block;margin-top:4px;padding:4px 8px;font-size:12px;background:#000a;border:1px solid #333;border-radius:8px}
+.kacheln button{height:125px!important}
+#treffer button{display:block;width:100%;text-align:left}
+#home{display:flex;flex-direction:column;height:100%;overflow-y:auto}
+.kacheln{flex:1;display:flex;justify-content:center;align-items:center;gap:20px}
+.kacheln button{width:28%;max-width:190px;height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:18px;font-weight:600;border-radius:22px;background:linear-gradient(135deg,#6c2bd9,#f56e32)}
+.unten{align-items:flex-end}
+.unten>div:last-child{display:flex;gap:10px}
+.unten>div:last-child button{display:flex;align-items:center;gap:8px;font-size:17px;padding:14px 18px;border-radius:14px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kacheln svg{width:52px;height:52px}
+#daten{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.karte{display:flex;align-items:center;gap:10px;background:#1a1822;border-radius:12px;padding:12px;font-size:14px}
+.karte i{display:flex;padding:6px;border:2px solid #8b4dee;border-radius:50%;color:#8b4dee}
+.karte i svg{width:18px;height:18px}
+.karte b{margin-inline-start:auto;font-weight:500;text-align:end;overflow-wrap:anywhere}
+#suche{flex-direction:column}
+#suche:not([hidden]){display:flex}
+#suche h3 input{margin-inline-start:auto;width:45%}
+#sbody{flex:1;min-height:0;display:grid;grid-template-columns:30% 1fr;gap:12px}
+#reiter button{display:block;width:100%;text-align:start;background:none;font-weight:600;padding:14px}
+#reiter button.an{background:#6c2bd9}
+#treffer{overflow:auto}
+.leer{margin-top:18%;text-align:center;font-size:24px;font-weight:700;color:#ffffff25}
+.pl{display:flex;align-items:center;gap:12px;margin:8px 0}
+.pl>button:first-child{display:flex;align-items:center;gap:12px;text-align:start;background:none;flex:1}
+.pl img{width:60px;height:60px;border-radius:14px;background:#2a1150}
+.pl.an{background:none}.pl.an img{outline:3px solid #8b4dee}
+.fuss{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;border-bottom:1px solid #444;padding-bottom:8px}
+#nt,#pn{display:block;width:100%;margin:4px 0}
+.dlg{position:absolute;inset:0;z-index:8;background:#000b;display:flex;align-items:center;justify-content:center}
+.dlg>div{background:#1f1d27;border-radius:20px;padding:18px;width:320px}
+.dlg button{width:48%;margin:1%}
+#opt:not([hidden]){display:flex;flex-direction:column}
+#opt h3 .ver{margin-inline-start:auto;font-weight:400;font-size:13px}
+#opt h3 img{width:34px;height:34px;border-radius:8px}
+#ebody{flex:1;min-height:0;display:grid;grid-template-columns:36% 1fr;gap:12px}
+#emenu,#ewahl{overflow:auto;background:#0007;border-radius:14px;padding:4px 14px}
+#emenu button,#ewahl button{display:block;width:100%;margin:0;padding:14px 4px;text-align:start;background:none;border-radius:0;border-bottom:1px solid #fff2;font-weight:600}
+#emenu button{border-color:#6c2bd9}
+#emenu button.an,#ewahl button.an{color:#b98cff}
+#ewahl h2{margin:8px 0}
+#ewahl .info{font-size:12px;color:#aaa;text-align:center;margin-top:24px}
+#ewahl .mitte{text-align:center;white-space:pre-line;margin-top:20px}
+#ewahl .gross{text-align:center;background:#26242e;border:0;border-radius:12px;margin:8px 0}
+#ewahl .gross.an{background:#6c2bd9;color:#fff}
+.pinfeld{width:48%;margin:8px 1% 0}
+#server:not([hidden]){overflow:hidden;padding:0;background:#3a3358}
+#wand{position:absolute;inset:-35%;display:grid;grid-template-columns:repeat(11,1fr);grid-auto-rows:150px;gap:8px;transform:rotate(9deg)}
+#wand i{display:flex;align-items:center;justify-content:center;border-radius:8px;font:40px sans-serif;font-style:normal}
+#innen{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;padding:10px max(34px,env(safe-area-inset-top));background:linear-gradient(90deg,#100c1ee6,#100c1e99 55%,#100c1e55)}
+#innen h3{font-size:24px;margin:0 0 6px}
+#listen{flex:1;min-height:70px;overflow:auto}
+#listen .pl img{width:64px;height:64px}
+#listen .pl>button:last-child{background:none;opacity:.6}
+.fuss{border-bottom:2px solid #fff6}
+.geraet{font-size:13px;align-self:flex-end}
+.rechts{display:flex;flex-direction:column;gap:6px;width:210px;flex:none}
+.rechts>*{margin:0!important;background:#5a5570;border-radius:12px;padding:8px 14px;text-align:center}
+.rechts label{display:flex!important;justify-content:space-between;align-items:center}
+#sop{appearance:none;-webkit-appearance:none;width:48px;height:28px;border-radius:14px;background:#999;position:relative;margin:0}
+#sop::after{content:"";position:absolute;width:24px;height:24px;top:2px;left:2px;border-radius:12px;background:#fff;transition:left .2s}
+#sop:checked{background:#8b4dee}
+#sop:checked::after{left:22px}
+.hinweis{font-size:11px;margin:6px 0 0}
+#kopf{align-items:center}
+#btitel{font-size:20px;margin-inline-end:auto;padding-inline:6px}
+#kopf #s{flex:0 1 45%}
+#cats button{background:none;padding:12px 10px;font-weight:600}
+#cats button.an{background:#6c2bd9}
+#cats span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#cats span:last-child{flex:none;color:#aaa}
+#list button{background:none;font-weight:600}
+#list button.an{background:#6c2bd9}
+#zu{display:none}
+#v{touch-action:manipulation}
+#app.poster{grid-template-columns:32% 1fr}
+.poster #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;align-content:start}
+.poster #list button{position:relative;aspect-ratio:2/3;padding:0;margin:0;overflow:hidden;background:linear-gradient(160deg,#5b2bb0,#8a3a1c)}
+.poster #list img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.poster #list span{position:absolute;bottom:0;left:0;right:0;padding:8px 4px;background:#000b;font-size:12px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.poster #rechts{display:none}
+.poster.spielt #rechts{display:flex;flex-direction:column;align-items:center;position:absolute;inset:0;z-index:4;background:#000;padding:8px}
+.poster.spielt #v{flex:1;min-height:0}
+.poster.spielt #zu{display:block;align-self:flex-start}
+#rechts{overflow:auto;min-height:0}
+#bild{position:relative;width:100%;flex:none}
+#bild video{display:block}
+#tap{position:absolute;top:0;left:0;right:0;height:65%;touch-action:manipulation;cursor:pointer}
+#gross{position:absolute;top:4px;right:4px;background:#000a;padding:4px 10px;font-size:18px}
+.poster.spielt #bild{flex:1;min-height:120px}
+.poster.spielt #bild video{height:100%}
+#app.voll #rechts{display:flex;flex-direction:column;position:absolute;inset:0;z-index:6;background:#000;padding:6px}
+#app.voll #bild{flex:1;min-height:0}
+#app.voll #bild video{height:100%}
+#app.voll #titel,#app.voll #stern,#app.voll #epg{display:none}
+#epg{font-size:12px;width:100%;margin-top:8px;line-height:1.5}
+#epg progress{width:100%;height:5px;accent-color:#8b4dee}
+.fs{margin-inline-start:auto;font-size:20px;padding:0 6px}
+.poster #list .fs{position:absolute;top:2px;right:2px;background:#000a;border-radius:8px;z-index:1}
+.schalter{appearance:none;-webkit-appearance:none;width:48px;height:28px;border-radius:14px;background:#777;position:relative;margin:0 0 0 auto;margin-inline-start:auto;flex:none}
+.schalter::after{content:"";position:absolute;width:24px;height:24px;top:2px;left:2px;border-radius:12px;background:#fff;transition:left .2s}
+.schalter:checked{background:#8b4dee}
+.schalter:checked::after{left:22px}
+</style>
+<style id="cue"></style>
+<div id="root">
+
+<div id="home">
+  <div class="oben">
+    <div><h2>StreamBox</h2><div id="marke"><img src="icon.png" alt=""><div><div id="ort"></div><div id="uhr"></div></div></div></div>
+    <div>
+    <button onclick="auf(suche);suchen()"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg></button>
+    <button onclick="profil()"><svg viewBox="0 0 24 24"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-8 15-8 16 0"/></svg></button>
+    <button onclick="fragen()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5L4 8m0-5v5h5M4 13a8 8 0 0 0 14 5l2-2m0 5v-5h-5"/></svg></button>
+    </div>
+  </div>
+  <div class="kacheln">
+    <button onclick="oeffne('live')"><svg viewBox="0 0 24 24"><path d="M3 7h18v13H3zM8 2l4 5 4-5"/></svg><span data-i="live"></span></button>
+    <button onclick="oeffne('film')"><svg viewBox="0 0 24 24"><path d="M3 10h18v10H3zM3 10l-1-4 17-4 1 4zM7 5l3 3M12 4l3 3"/></svg><span data-i="film"></span></button>
+    <button onclick="oeffne('serie')"><svg viewBox="0 0 24 24"><path d="M7 3h10M5 6h14M3 9h18v12H3zM10 12l5 3-5 3z"/></svg><span data-i="serie"></span></button>
+  </div>
+  <p id="info"></p>
+
+  <div class="unten">
+    <div class="box">
+      <div><span data-i="appab"></span>: <b id="appab"></b></div>
+      <div><span data-i="linkab"></span>: <b id="linkab">–</b></div>
+      <div>ID: <b id="mac"></b> · Key: <b id="key"></b></div>
+    </div>
+    <div>
+      <button onclick="auf(server);zeigeListen();sync()"><svg viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/></svg><span data-i="server"></span></button>
+      <button onclick="auf(opt);einstellungen()"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4"/></svg><span data-i="einst"></span></button>
+    </div>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <div id="kopf">
+    <button onclick="zurueck()">‹</button>
+    <b id="btitel"></b>
+    <button id="sortb" onclick="az=!az;this.classList.toggle('an',az);liste()">A↕Z</button>
+    <input id="s" list="hist" oninput="n=200;liste()" onchange="merkeSuche()">
+    <datalist id="hist"></datalist>
+    <button onclick="fragen()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5L4 8m0-5v5h5M4 13a8 8 0 0 0 14 5l2-2m0 5v-5h-5"/></svg></button>
+  </div>
+  <div id="cats"></div>
+  <div id="list"></div>
+  <div id="rechts">
+    <button id="zu" onclick="v.pause();app.classList.remove('spielt')">✕</button>
+    <div id="bild"><video id="v" controls playsinline></video><div id="tap"></div><button id="gross" onclick="app.classList.toggle('voll')">⛶</button></div>
+    <p id="titel"></p>
+    <button id="stern" onclick="merken()">☆</button>
+    <div id="epg"></div>
+  </div>
+</div>
+
+  <div id="server" class="seite" hidden><div id="wand"></div>
+<div id="innen">
+<h3><button onclick="auf()">‹</button><span data-i="waehl"></span></h3>
+<div id="listen"></div>
+<div class="fuss"><div class="geraet">Mac Address: <b id="mac2"></b> &nbsp; Device Key: <b id="key2"></b></div>
+<div class="rechts">
+<button onclick="neuform.hidden=false">＋ <span data-i="hinzu"></span></button>
+<button onclick="fragen()" data-i="neu"></button>
+<label><span data-i="startpl"></span><input type="checkbox" id="sop" onchange="setze('sop', this.checked ? '1' : '')"></label>
+</div></div>
+<p class="hinweis" data-i="haftung"></p>
+<p class="hinweis"><a href="https://streambox.resit-yilmaz63.workers.dev" target="_blank" rel="noopener" style="color:#c9a6ff">🌐 streambox.resit-yilmaz63.workers.dev</a></p>
+</div>
+<textarea id="t" hidden></textarea>
+<div id="neuform" class="dlg" hidden><div><input id="pn" placeholder="Name"><textarea id="nt" rows="3" placeholder="M3U"></textarea><button onclick="neuform.hidden=true">✕</button><button class="an" onclick="speichern()" data-i="laden"></button></div></div>
+</div>
+<div id="opt" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="einst"></span><span class="ver">V1.0</span><img src="icon.png" alt=""></h3>
+<div id="ebody"><div id="emenu"></div><div id="ewahl"></div></div></div>
+<div id="suche" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="asuche"></span><input id="q" oninput="suchen()"></h3>
+<div id="sbody"><div id="reiter"></div><div id="treffer"></div></div></div>
+<div id="sperre" class="seite" style="z-index:20;text-align:center" hidden><h2>🔒 StreamBox</h2><p data-i="gesperrt"></p><p><b id="smac"></b></p>
+<p><a href="https://streambox.resit-yilmaz63.workers.dev" target="_blank" rel="noopener" style="color:#c9a6ff">streambox.resit-yilmaz63.workers.dev</a></p><button onclick="sync()" data-i="nochmal"></button></div>
+<div id="frage" class="dlg" hidden><div><b data-i="ftitel"></b><p data-i="ftext"></p><button onclick="frage.hidden=true" data-i="ab"></button><button class="an" onclick="frage.hidden=true;sync().then(laden)" data-i="neu"></button></div></div>
+<div id="prof" class="seite" hidden><h3><button onclick="auf()">‹</button><span data-i="profil"></span></h3><div id="daten"></div></div>
+</div>
+<script>
+const K = ['live','film','serie','server','einst','laden','sprache','unter','cache','verlauf','appab','linkab','suchen','alle','fav','mehr','geladen','blockiert','dreh'];
+const L = {
+ de:['Live-TV','Filme','Serien','Server wechseln','Einstellungen','Playlist laden','Sprache','Untertitel','Cache leeren','Suchverlauf löschen','App-Ablauf','Link-Ablauf','Suchen','Alle','Favoriten','Mehr anzeigen','Einträge geladen','Link blockiert','🔄 Bitte Handy quer drehen'],
+ en:['Live TV','Movies','Series','Change server','Settings','Load playlist','Language','Subtitles','Clear cache','Clear search history','App expires','Link expires','Search','All','Favorites','Show more','entries loaded','Link blocked','🔄 Please rotate your phone'],
+ tr:['Canlı TV','Filmler','Diziler','Sunucu değiştir','Ayarlar','Listeyi yükle','Dil','Altyazı','Önbelleği temizle','Arama geçmişini sil','Uygulama bitişi','Link bitişi','Ara','Tümü','Favoriler','Daha fazla','kayıt yüklendi','Link engellendi','🔄 Telefonu yan çevirin'],
+ ar:['البث المباشر','أفلام','مسلسلات','تغيير الخادم','الإعدادات','تحميل القائمة','اللغة','الترجمة','مسح الذاكرة','مسح سجل البحث','انتهاء التطبيق','انتهاء الرابط','بحث','الكل','المفضلة','المزيد','عنصر تم تحميله','الرابط محظور','🔄 أدر الهاتف'],
+ el:['Ζωντανή TV','Ταινίες','Σειρές','Αλλαγή διακομιστή','Ρυθμίσεις','Φόρτωση λίστας','Γλώσσα','Υπότιτλοι','Εκκαθάριση cache','Διαγραφή ιστορικού','Λήξη εφαρμογής','Λήξη συνδέσμου','Αναζήτηση','Όλα','Αγαπημένα','Περισσότερα','στοιχεία','Ο σύνδεσμος μπλοκαρίστηκε','🔄 Γυρίστε το κινητό']
+};
+const hole = (k, d) => localStorage.getItem(k) || d;
+const setze = (k, x) => localStorage.setItem(k, x);
+let lang = ['fr','it'].includes(hole('lang')) ? 'de' : hole('lang', 'de');
+const T = k => L[lang][K.indexOf(k)];
+let sender = [], art = 'live', wahl = '', n = 200, akt = null;
+let fav = JSON.parse(hole('fav', '[]'));
+const wert = (z, f) => (z.match(new RegExp(f + '="([^"]*)"')) || [])[1] || '';
+const liest = k => JSON.parse(hole(k, '[]'));
+const adult = g => /xxx|adult|18\+/i.test(g);
+const basis = () => sender.filter(x => x.art === art && !liest('versteckt').includes(x.gruppe) && !(hole('pin') && adult(x.gruppe)));
+const datum = d => d.toLocaleDateString(lang);
+const auf = p => { [server, opt, suche, prof].forEach(x => x.hidden = x !== p); };
+const M = {
+ de:['Klein','Mittel','Groß','Profil','Benutzername','Verbindung','Testphase','Ja','Nein','Status','Zahlung erstellt am','Zahlung läuft ab','Noch keine Zahlung','Aktiv','Abgelaufen'],
+ en:['Small','Medium','Large','Profile','Username','Connection','Trial','Yes','No','Status','Payment created','Payment expires','No payment yet','Active','Expired'],
+ tr:['Küçük','Orta','Büyük','Profil','Kullanıcı adı','Bağlantı','Deneme','Evet','Hayır','Durum','Ödeme tarihi','Ödeme bitişi','Henüz ödeme yok','Aktif','Süresi doldu'],
+ ar:['صغير','متوسط','كبير','الملف الشخصي','اسم المستخدم','الاتصال','فترة تجريبية','نعم','لا','الحالة','تاريخ الدفع','انتهاء الدفع','لا يوجد دفع','نشط','منتهي'],
+ el:['Μικρό','Μεσαίο','Μεγάλο','Προφίλ','Όνομα χρήστη','Σύνδεση','Δοκιμή','Ναι','Όχι','Κατάσταση','Ημ. πληρωμής','Λήξη πληρωμής','Καμία πληρωμή','Ενεργό','Έληξε']
+};
+K.push('klein','mittel','gross','profil','user','verb','test','ja','nein','status','zahlam','zahlab','keine','aktiv','aus');
+for (const l in M) L[l].push(...M[l]);
+const N = {de:['Allgemeine Suche','Erstellt am','Ablauf','Gib etwas zum Suchen ein'], en:['Search all','Created on','Expires','Type something to search'],
+ tr:['Genel arama','Oluşturulma','Bitiş','Aramak için yazın'], ar:['البحث العام','تاريخ الإنشاء','الانتهاء','اكتب للبحث'], el:['Γενική αναζήτηση','Δημιουργία','Λήξη','Γράψτε για αναζήτηση']};
+K.push('asuche','erstellt','ablauf','tippe');
+for (const l in N) L[l].push(...N[l]);
+let tab = 'live';
+const icon = d => '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
+let konto = null;
+function profil() {
+  const test = !hole('bezahlt'), bis = ende();
+  const person = 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-8 15-8 16 0', kal = 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4';
+  const ok = Date.now() < bis && (!konto?.status || konto.status === 'Active');
+  const karten = [['user', konto?.username || '–', person],
+    ['status', T(ok ? 'aktiv' : 'aus'), 'M7 18h11a4 4 0 0 0 0-8 6 6 0 0 0-11-1 4.5 4.5 0 0 0 0 9z'],
+    ['verb', konto?.max_connections || '–', 'M10 14l4-4M9 7l2-2a5 5 0 0 1 7 7l-2 2M15 17l-2 2a5 5 0 0 1-7-7l2-2'],
+    ['ablauf', datum(new Date(bis)), kal],
+    ['test', T(test ? 'ja' : 'nein'), person],
+    ['erstellt', datum(new Date(+hole('start'))), kal]];
+  daten.textContent = '';
+  karten.forEach(([k, w, d]) => {
+    const karte = document.createElement('div'), i = document.createElement('i'), name = document.createElement('span'), wertfeld = document.createElement('b');
+    karte.className = 'karte'; i.innerHTML = icon(d); name.textContent = T(k); wertfeld.textContent = w;
+    if (k === 'status') wertfeld.style.color = ok ? '#2ee66b' : '#ff5a5a';
+    karte.append(i, name, wertfeld); daten.append(karte);
+  });
+  auf(prof);
+}
+function suchen() {
+  reiter.textContent = '';
+  ['live', 'film', 'serie'].forEach(a => {
+    const b = document.createElement('button');
+    b.textContent = T(a); b.className = a === tab ? 'an' : '';
+    b.onclick = () => { tab = a; suchen(); };
+    reiter.append(b);
+  });
+  q.placeholder = T('suchen') + ': ' + T(tab);
+  treffer.textContent = '';
+  const w = q.value.toLowerCase();
+  if (!w) {
+    const leer = document.createElement('div');
+    leer.className = 'leer'; leer.textContent = T('tippe'); treffer.append(leer);
+    return;
+  }
+  sender.filter(x => x.art === tab && !liest('versteckt').includes(x.gruppe) && !(hole('pin') && adult(x.gruppe)) && x.name.toLowerCase().includes(w)).slice(0, 100).forEach(x => {
+    const b = document.createElement('button');
+    b.textContent = x.name;
+    b.onclick = () => { auf(); oeffne(x.art); spiele(x); liste(); };
+    treffer.append(b);
+  });
+}
+function spiele(x) {
+  akt = x;
+  app.classList.add('spielt');
+  programm(x);
+  let url = x.url;
+  if (hole('format') === 'm3u8' && x.art === 'live') url = url.replace(/\.ts$/, '.m3u8').replace(/\/(\d+)$/, '/$1.m3u8');
+  v.src = url; v.play();
+  setze('zuletzt', JSON.stringify([x.url, ...liest('zuletzt').filter(u => u !== x.url)].slice(0, 30)));
+  titel.textContent = x.name;
+  stern.textContent = fav.includes(x.url) ? '★' : '☆';
+}
+function passe() {
+  const hoch = innerHeight > innerWidth;
+  root.classList.toggle('hoch', hoch);
+  root.style.width = (hoch ? innerHeight : innerWidth) + 'px';
+  root.style.height = (hoch ? innerWidth : innerHeight) + 'px';
+  root.style.transform = hoch ? 'translateX(' + innerWidth + 'px) rotate(90deg)' : '';
+}
+addEventListener('resize', passe);
+const motive = ['🎬','🍿','⚽','📺','🎭','🚀','🎵','🌍','🏔️','🎞️','🏎️','🐬'];
+for (let i = 0; i < 77; i++) {
+  const karte = document.createElement('i'), farbe = i * 47 % 360;
+  karte.textContent = motive[i * 5 % motive.length];
+  karte.style.background = 'linear-gradient(160deg,hsl(' + farbe + ' 65% 62%),hsl(' + (farbe + 50) + ' 60% 28%))';
+  wand.append(karte);
+}
+const tick = () => uhr.textContent = new Date().toLocaleString(lang, {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
+setInterval(tick, 1000);
+setTimeout(tick);
+passe();
+fetch('https://get.geojs.io/v1/ip/geo.json').then(r => r.json())
+  .then(d => ort.textContent = [d.region, d.country].filter(Boolean).join(', ')).catch(() => {});
+
+function sprache(x) {
+  lang = x; setze('lang', x);
+  document.documentElement.lang = x;
+  document.documentElement.dir = x === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i]').forEach(e => e.textContent = T(e.dataset.i));
+  s.placeholder = T('suchen');
+  appab.textContent = datum(new Date(ende()));
+}
+function untertitel(x) {
+  setze('ut', x);
+  cue.textContent = 'video::cue{font-size:' + x + '%}';
+}
+function zufall(anzahl) {
+  return [...crypto.getRandomValues(new Uint8Array(anzahl))].map(b => b.toString(16).padStart(2, '0').toUpperCase());
+}
+
+async function laden() {
+  let text = t.value.trim();
+  if (!text) { auf(server); return; }
+  linkab.textContent = '–'; konto = null;
+  if (text.startsWith('http')) {
+    linkAblauf(text);
+    try {
+      const antwort = await fetch(text, {cache: 'no-store'});
+      if (!antwort.ok) throw 0;
+      text = await antwort.text();
+    } catch (e) { info.textContent = T('blockiert'); return; }
+  }
+  sender = []; let z1 = '';
+  for (let z of text.split('\n')) {
+    z = z.trim();
+    if (z.startsWith('#EXTINF')) z1 = z;
+    else if (z.startsWith('http')) {
+      sender.push({url: z, name: z1.slice(z1.lastIndexOf(',') + 1) || z,
+        logo: wert(z1, 'tvg-logo'), gruppe: wert(z1, 'group-title') || '–',
+        art: z.includes('/movie/') ? 'film' : z.includes('/series/') ? 'serie' : 'live'});
+      z1 = '';
+    }
+  }
+  info.textContent = sender.length + ' ' + T('geladen');
+  if (!app.hidden) { kategorien(); liste(); }
+}
+async function linkAblauf(url) {
+  if (!url.includes('get.php?')) return;
+  try {
+    const d = await (await fetch(url.replace('get.php', 'player_api.php'))).json();
+    konto = d.user_info;
+    if (d.user_info.exp_date) sichern(lies().map(p => p.url === url ? {...p, ende: d.user_info.exp_date * 1000} : p));
+    if (d.user_info.exp_date) linkab.textContent = datum(new Date(d.user_info.exp_date * 1000));
+  } catch (e) {}
+}
+const lies = () => JSON.parse(hole('listen', '[]'));
+function sichern(x) {
+  try { setze('listen', JSON.stringify(x)); } catch (e) { alert('Speicher voll'); }
+}
+function waehle(p) {
+  t.value = p.url;
+  try { setze('playlist', p.url); } catch (e) {}
+  auf(); laden();
+}
+function speichern() {
+  const url = nt.value.trim();
+  if (!url) return;
+  const p = {name: pn.value.trim() || 'Playlist ' + (lies().length + 1), url};
+  sichern([...lies(), p]);
+  nt.value = pn.value = ''; neuform.hidden = true;
+  zeigeListen(); waehle(p);
+}
+function zeigeListen() {
+  listen.textContent = '';
+  lies().forEach((p, i) => {
+    const zeile = document.createElement('div'), b = document.createElement('button'), weg = document.createElement('button');
+    const bild = document.createElement('img'), text = document.createElement('div'), name = document.createElement('b'), ablauf = document.createElement('div');
+    zeile.className = p.url === t.value ? 'pl an' : 'pl';
+    bild.src = 'icon.png'; name.textContent = p.name;
+    ablauf.textContent = p.ende ? T('laeuft') + ': ' + Math.max(0, Math.ceil((p.ende - Date.now()) / 864e5)) + ' ' + T('tage') : T('unbekannt');
+    text.append(name, ablauf); b.append(bild, text);
+    b.onclick = () => waehle(p);
+    weg.textContent = '✕';
+    weg.onclick = () => {
+      if (!confirm(p.name + ' ✕ ?')) return;
+      sichern(lies().filter((_, k) => k !== i));
+      setze('weg', JSON.stringify([...JSON.parse(hole('weg', '[]')), p.url]));
+      if (p.url === t.value) { t.value = ''; setze('playlist', ''); sender = []; info.textContent = ''; }
+      zeigeListen();
+    };
+    zeile.append(b, weg); listen.append(zeile);
+  });
+}
+const SERVER = 'https://streambox.resit-yilmaz63.workers.dev';
+async function sync() {
+  try {
+    const r = await fetch(SERVER + '/api/anmelden', {method: 'POST', body: JSON.stringify({mac: hole('mac'), key: hole('key')})});
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d.ablauf) { setze('ablauf', d.ablauf); setze('bezahlt', d.bezahlt ? '1' : ''); appab.textContent = datum(new Date(d.ablauf)); pruefe(); }
+    const weg = JSON.parse(hole('weg', '[]'));
+    const neue = d.listen.filter(p => !weg.includes(p.url) && !lies().some(a => a.url === p.url));
+    if (neue.length) sichern([...lies(), ...neue]);
+    zeigeListen();
+    if (!t.value && neue.length) { t.value = neue[0].url; setze('playlist', t.value); await laden(); zeigeListen(); }
+  } catch (e) {}
+}
+function ende() { return +hole('ablauf') || +hole('start') + 14 * 864e5; }
+function pruefe() {
+  const zu = Date.now() > ende();
+  sperre.hidden = !zu;
+  if (zu) { v.pause(); smac.textContent = 'Mac Address: ' + hole('mac') + ' · Device Key: ' + hole('key'); }
+}
+function fragen() {
+  if (!t.value) { auf(server); zeigeListen(); return; }
+  frage.hidden = false;
+}
+function oeffne(a) {
+  art = a; wahl = ''; n = 200; s.value = '';
+  home.hidden = true; app.hidden = false;
+  app.classList.toggle('poster', a !== 'live');
+  app.classList.remove('spielt', 'voll');
+  btitel.textContent = T(a);
+  kategorien(); liste();
+}
+function zurueck() { v.pause(); app.classList.remove('voll'); app.hidden = true; home.hidden = false; }
+function kategorien() {
+  const alle = basis(), zahl = new Map();
+  alle.forEach(x => zahl.set(x.gruppe, (zahl.get(x.gruppe) || 0) + 1));
+  const eintraege = [['', T('alle'), alle.length],
+    ['★', T('fav'), alle.filter(x => fav.includes(x.url)).length],
+    ...(art === 'live' ? [] : [['✚', T('neuk'), T('kurz')]]),
+    ['↺', T(art === 'live' ? 'zuletzt' : 'weiter'), alle.filter(x => liest('zuletzt').includes(x.url)).length],
+    ...[...zahl].map(([k, a]) => [k, k, a])];
+  const oben = cats.scrollTop;
+  cats.textContent = '';
+  eintraege.forEach(([key, name, anzahl]) => {
+    const b = document.createElement('button');
+    const links = document.createElement('span'), rechts = document.createElement('span');
+    links.textContent = name; rechts.textContent = anzahl;
+    b.append(links, rechts);
+    b.className = key === wahl ? 'an' : '';
+    b.onclick = () => { wahl = key; n = 200; kategorien(); liste(); };
+    cats.append(b);
+  });
+  cats.scrollTop = oben;
+}
+function liste() {
+  const q = s.value.toLowerCase();
+  let treffer = basis();
+  if (wahl === '✚') treffer = treffer.slice(-60).reverse();
+  else if (wahl === '★') treffer = treffer.filter(x => fav.includes(x.url));
+  else if (wahl === '↺') treffer = liest('zuletzt').map(u => treffer.find(x => x.url === u)).filter(Boolean);
+  else if (wahl) treffer = treffer.filter(x => x.gruppe === wahl);
+  treffer = treffer.filter(x => x.name.toLowerCase().includes(q));
+  if (az) treffer.sort((a, b) => a.name.localeCompare(b.name));
+  const kino = art !== 'live';
+  list.textContent = '';
+  treffer.slice(0, n).forEach((x, i) => {
+    const b = document.createElement('button'), name = document.createElement('span');
+    name.textContent = x.name;
+    if (!kino) b.append(i + 1);
+    if (x.logo) {
+      const bild = document.createElement('img');
+      bild.loading = 'lazy'; bild.onerror = () => bild.remove(); bild.src = x.logo;
+      b.append(bild);
+    }
+    b.append(name);
+    const fs = document.createElement('span');
+    fs.className = 'fs'; fs.textContent = fav.includes(x.url) ? '★' : '☆';
+    fs.onclick = e => { e.stopPropagation(); favorit(x); };
+    b.append(fs);
+    if (!kino && akt && x.url === akt.url) b.className = 'an';
+    b.onclick = () => {
+      if (!kino) { list.querySelector('.an')?.classList.remove('an'); b.className = 'an'; }
+      spiele(x);
+    };
+    list.append(b);
+  });
+  if (treffer.length > n) {
+    const m = document.createElement('button');
+    m.textContent = T('mehr');
+    m.onclick = () => { n += 200; liste(); };
+    list.append(m);
+  }
+}
+let az = false, tipp = 0, gesichert = 0;
+tap.addEventListener('click', () => {
+  const jetzt = Date.now();
+  if (jetzt - tipp < 450) { app.classList.toggle('voll'); tipp = 0; }
+  else tipp = jetzt;
+});
+v.addEventListener('loadedmetadata', () => {
+  const stelle = JSON.parse(hole('pos', '{}'))[akt?.url];
+  if (akt && akt.art !== 'live' && stelle < v.duration - 30) v.currentTime = stelle;
+});
+v.addEventListener('timeupdate', () => {
+  if (!akt || akt.art === 'live' || Date.now() - gesichert < 5000 || !v.currentTime) return;
+  gesichert = Date.now();
+  setze('pos', JSON.stringify({...JSON.parse(hole('pos', '{}')), [akt.url]: v.currentTime}));
+});
+function favorit(x) {
+  fav = fav.includes(x.url) ? fav.filter(u => u !== x.url) : [...fav, x.url];
+  setze('fav', JSON.stringify(fav));
+  if (akt) stern.textContent = fav.includes(akt.url) ? '★' : '☆';
+  const oben = list.scrollTop;
+  kategorien(); liste();
+  list.scrollTop = oben;
+}
+function merken() { if (akt) favorit(akt); }
+async function programm(x) {
+  epg.textContent = '';
+  if (x.art !== 'live') return;
+  const zeige = text => { const d = document.createElement('div'); d.textContent = text; epg.append(d); };
+  const id = (x.url.match(/\/(\d+)(\.\w+)?$/) || [])[1];
+  let daten = [];
+  if (id && t.value.includes('get.php?')) try {
+    const url = t.value.replace('get.php', 'player_api.php') + '&action=get_short_epg&limit=2&stream_id=' + id;
+    daten = (await (await fetch(url)).json()).epg_listings || [];
+  } catch (e) {}
+  if (akt !== x) return;
+  epg.textContent = '';
+  if (!daten.length) { zeige(T('keinepg')); return; }
+  const text = b => new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0)));
+  const zeit = s => new Date(s * 1000).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'});
+  daten.slice(0, 2).forEach((p, i) => {
+    zeige(T(i ? 'danach' : 'jetzt') + ' · ' + zeit(p.start_timestamp) + '–' + zeit(p.stop_timestamp));
+    zeige(text(p.title));
+    if (!i) {
+      const balken = document.createElement('progress');
+      balken.max = p.stop_timestamp - p.start_timestamp;
+      balken.value = Date.now() / 1000 - p.start_timestamp;
+      epg.append(balken);
+    }
+  });
+}
+function verlauf() {
+  hist.textContent = '';
+  JSON.parse(hole('hist', '[]')).forEach(x => hist.append(new Option(x)));
+}
+function merkeSuche() {
+  if (!s.value) return;
+  const alt = JSON.parse(hole('hist', '[]')).filter(x => x !== s.value);
+  setze('hist', JSON.stringify([s.value, ...alt].slice(0, 10)));
+  verlauf();
+}
+function verlaufLeeren() { localStorage.removeItem('hist'); verlauf(); info.textContent = '✓'; }
+async function cacheLeeren() {
+  if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+  location.reload();
+}
+
+if (!hole('start')) setze('start', Date.now());
+const fest = location.hash.match(/^#([0-9A-F]{12})-(\d{6})$/);
+if (fest) { setze('mac', fest[1].match(/../g).join(':')); setze('key', fest[2]); }
+if (!hole('mac')) setze('mac', zufall(6).join(':'));
+if (!/^\d{6}$/.test(hole('key', ''))) setze('key', String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0'));
+history.replaceState(null, '', '#' + hole('mac').replaceAll(':', '') + '-' + hole('key'));
+mac.textContent = hole('mac');
+key.textContent = hole('key');
+t.value = hole('playlist', '');
+const W = {de:['Wählen Sie Ihre Wiedergabeliste','Läuft ab in','Tage','Ablauf unbekannt','Neu laden','Start mit Playlist','Playlist hinzufügen','Playlist aktualisieren?','Möchtest du deine aktuelle Playlist erneut herunterladen?','Abbrechen','StreamBox ist ein Medienplayer ohne eigene Inhalte. Du brauchst eigene, legale Playlists.'],
+ en:['Choose your playlist','Expires in','days','Expiry unknown','Reload','Start on playlist','Add playlist','Refresh playlist?','Download your current playlist again?','Cancel','StreamBox is a media player without content. Use your own legal playlists.'],
+ tr:['Listenizi seçin','Kalan süre','gün','Bitiş bilinmiyor','Yeniden yükle','Listeyle başla','Liste ekle','Liste yenilensin mi?','Mevcut liste tekrar indirilsin mi?','İptal','StreamBox içerik sunmayan bir oynatıcıdır. Kendi yasal listenizi kullanın.'],
+ ar:['اختر قائمة التشغيل','تنتهي خلال','يوم','الانتهاء غير معروف','إعادة التحميل','البدء بالقوائم','إضافة قائمة','تحديث القائمة؟','هل تريد تنزيل القائمة الحالية مرة أخرى؟','إلغاء','ستريم بوكس مشغل بدون محتوى. استخدم قوائمك القانونية.'],
+ el:['Επιλέξτε λίστα','Λήγει σε','ημέρες','Άγνωστη λήξη','Επαναφόρτωση','Έναρξη με λίστα','Προσθήκη λίστας','Ανανέωση λίστας;','Να κατέβει ξανά η τρέχουσα λίστα;','Άκυρο','Το StreamBox είναι player χωρίς περιεχόμενο. Χρησιμοποιήστε νόμιμες λίστες.']};
+K.push('waehl','laeuft','tage','unbekannt','neu','startpl','hinzu','ftitel','ftext','ab','haftung');
+for (const l in W) L[l].push(...W[l]);
+if (t.value && !lies().length) sichern([{name: 'Playlist 1', url: t.value}]);
+mac2.textContent = hole('mac'); key2.textContent = hole('key');
+sop.checked = !!hole('sop');
+if (sop.checked) { auf(server); }
+const gemerkt = hole('lang', 'de');
+sprache(lang);
+setze('lang', gemerkt);
+untertitel(hole('ut', '100'));
+verlauf();
+const F = {
+fr:['TV en direct','Films','Séries','Changer de serveur','Paramètres','Charger la playlist','Langue','Sous-titres','Vider le cache','Effacer les recherches','Expiration de l’app','Expiration du lien','Rechercher','Tout','Favoris','Afficher plus','éléments chargés','Lien bloqué','🔄','Petit','Moyen','Grand','Profil','Nom d’utilisateur','Connexions','Essai','Oui','Non','Statut','Paiement créé','Fin du paiement','Aucun paiement','Actif','Expiré','Recherche générale','Créé le','Expiration','Saisissez une recherche','Choisissez votre playlist','Expire dans','jours','Expiration inconnue','Recharger','Démarrer sur la playlist','Ajouter une playlist','Actualiser la playlist ?','Retélécharger la playlist actuelle ?','Annuler','StreamBox est un lecteur sans contenu. Utilisez vos propres playlists légales.'],
+it:['TV in diretta','Film','Serie','Cambia server','Impostazioni','Carica playlist','Lingua','Sottotitoli','Svuota cache','Cancella ricerche','Scadenza app','Scadenza link','Cerca','Tutti','Preferiti','Mostra altro','elementi caricati','Link bloccato','🔄','Piccolo','Medio','Grande','Profilo','Nome utente','Connessioni','Prova','Sì','No','Stato','Pagamento creato','Scadenza pagamento','Nessun pagamento','Attivo','Scaduto','Ricerca generale','Creato il','Scadenza','Scrivi per cercare','Scegli la tua playlist','Scade tra','giorni','Scadenza sconosciuta','Ricarica','Avvia dalla playlist','Aggiungi playlist','Aggiornare la playlist?','Scaricare di nuovo la playlist attuale?','Annulla','StreamBox è un lettore senza contenuti. Usa playlist legali.']};
+Object.assign(L, F);
+const Z = {
+de:['Ausgeblendete Kategorien','Kindersicherung','Stream-Format','Puffergröße','Filmverlauf löschen','Das iPhone regelt den Puffer automatisch.','PIN festlegen','PIN eingeben','PIN entfernen','Zuletzt gesehen'],
+en:['Hidden categories','Parental control','Stream format','Buffer size','Clear watch history','The iPhone manages buffering automatically.','Set PIN','Enter PIN','Remove PIN','Recently watched'],
+tr:['Gizli kategoriler','Ebeveyn kilidi','Yayın formatı','Tampon boyutu','İzleme geçmişini sil','iPhone tamponu otomatik yönetir.','PIN belirle','PIN girin','PIN kaldır','Son izlenen'],
+ar:['الفئات المخفية','الرقابة الأبوية','صيغة البث','حجم التخزين المؤقت','مسح سجل المشاهدة','يدير الآيفون التخزين تلقائياً.','تعيين رمز','أدخل الرمز','إزالة الرمز','شوهد مؤخراً'],
+el:['Κρυφές κατηγορίες','Γονικός έλεγχος','Μορφή ροής','Μέγεθος buffer','Διαγραφή ιστορικού θέασης','Το iPhone διαχειρίζεται το buffer αυτόματα.','Ορισμός PIN','Εισαγωγή PIN','Αφαίρεση PIN','Πρόσφατα'],
+fr:['Catégories masquées','Contrôle parental','Format du flux','Taille du tampon','Effacer l’historique','L’iPhone gère le tampon automatiquement.','Définir un PIN','Saisir le PIN','Supprimer le PIN','Vus récemment'],
+it:['Categorie nascoste','Controllo genitori','Formato stream','Dimensione buffer','Cancella cronologia','L’iPhone gestisce il buffer automaticamente.','Imposta PIN','Inserisci PIN','Rimuovi PIN','Visti di recente']};
+K.push('hid','kind','format','puffer','filmv','pufinfo','pinneu','pin','pinweg','zuletzt');
+for (const l in Z) L[l].push(...Z[l]);
+let punkt = 'sprache';
+const b64 = x => btoa(String.fromCharCode(...new Uint8Array(x)));
+const bytes = n => crypto.getRandomValues(new Uint8Array(n));
+async function hashPin(pin) {
+  const daten = new TextEncoder().encode(hole('mac') + ':' + pin);
+  return b64(await crypto.subtle.digest('SHA-256', daten));
+}
+if (/^\d{4}$/.test(hole('pin', ''))) hashPin(hole('pin')).then(x => setze('pin', x));
+async function pinOk() {
+  if (!hole('pin')) return true;
+  if (hole('face')) try {
+    await navigator.credentials.get({publicKey: {challenge: bytes(32), userVerification: 'required',
+      allowCredentials: [{type: 'public-key', id: Uint8Array.from(atob(hole('face')), c => c.charCodeAt(0))}]}});
+    return true;
+  } catch (e) {}
+  if (Date.now() < +hole('gesperrt', '0')) { alert('⏳ 60 s'); return false; }
+  const eingabe = prompt(T('pin'));
+  if (eingabe === null) return false;
+  if (await hashPin(eingabe) === hole('pin')) { setze('fehler', '0'); return true; }
+  const fehler = +hole('fehler', '0') + 1;
+  setze('fehler', String(fehler % 5));
+  if (fehler >= 5) setze('gesperrt', String(Date.now() + 60000));
+  return false;
+}
+async function faceId(an) {
+  if (!an) { if (await pinOk()) setze('face', ''); }
+  else try {
+    const c = await navigator.credentials.create({publicKey: {challenge: bytes(32), rp: {name: 'StreamBox'},
+      user: {id: bytes(16), name: 'StreamBox', displayName: 'StreamBox'}, pubKeyCredParams: [{type: 'public-key', alg: -7}, {type: 'public-key', alg: -257}],
+      authenticatorSelection: {authenticatorAttachment: 'platform', userVerification: 'required'}}});
+    setze('face', b64(c.rawId));
+  } catch (e) { alert('Face ID ✕ ' + e.name); }
+  einstellungen();
+}
+function neu(tag, text, klasse) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (klasse) e.className = klasse;
+  ewahl.append(e); return e;
+}
+function loeschen(frageText, tun) {
+  const p = neu('p', frageText + '\n' + T('sicher'), 'mitte');
+  const b = neu('button', '🗑 ' + T('jaweg'), 'gross');
+  b.onclick = () => { tun(); p.textContent = '✓'; b.remove(); };
+}
+function knopf(wo, text, an, klick) {
+  const b = document.createElement('button');
+  b.textContent = text; b.className = an ? 'an' : ''; b.onclick = klick; wo.append(b);
+}
+function einstellungen() {
+  emenu.textContent = ''; ewahl.textContent = '';
+  ['sprache','hid','kind','unter','format','puffer','filmv','serienv','cache'].forEach(k =>
+    knopf(emenu, T(k), k === punkt, async () => {
+      if ((k === 'hid' || k === 'kind') && !await pinOk()) return;
+      punkt = k; einstellungen();
+    }));
+  const wahlen = (liste, aktiv, setzen) => liste.forEach(([w, name]) => knopf(ewahl, name, w === aktiv, () => { setzen(w); einstellungen(); }));
+  const verlaufOhne = teil => () => {
+    setze('zuletzt', JSON.stringify(liest('zuletzt').filter(u => !u.includes(teil))));
+    setze('pos', JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(hole('pos', '{}'))).filter(([u]) => !u.includes(teil)))));
+  };
+  if (punkt === 'sprache') wahlen([['en','English'],['ar','العربية'],['fr','Français'],['de','Deutsch'],['it','Italiano'],['tr','Türkçe'],['el','Ελληνικά']], lang, sprache);
+  if (punkt === 'hid') [...new Set(sender.map(x => x.gruppe))].forEach(g => {
+    const weg = liest('versteckt').includes(g);
+    knopf(ewahl, (weg ? '☐ ' : '☑ ') + g, false, () => {
+      setze('versteckt', JSON.stringify(weg ? liest('versteckt').filter(x => x !== g) : [...liest('versteckt'), g]));
+      einstellungen();
+    });
+  });
+  if (punkt === 'unter') {
+    wahlen([['150', T('gross')], ['100', 'Normal'], ['80', T('klein')]], hole('ut', '100'), untertitel);
+    neu('p', T('subinfo'), 'info');
+  }
+  if (punkt === 'format') {
+    wahlen([['', '.ts ( Default )'], ['m3u8', '.m3u8']], hole('format', ''), w => setze('format', w));
+    neu('p', T('fmtinfo'), 'info');
+  }
+  if (punkt === 'puffer') {
+    wahlen([['1', T('niedrig')], ['2', 'Standard'], ['3', T('hoch')], ['4', T('extrem')]], hole('puffer', '2'), w => setze('puffer', w));
+    neu('p', T('bufinfo'), 'info');
+  }
+  if (punkt === 'filmv') loeschen(T('delfilm'), verlaufOhne('/movie/'));
+  if (punkt === 'serienv') loeschen(T('delserie'), verlaufOhne('/series/'));
+  if (punkt === 'cache') loeschen(T('delcache'), () => {
+    fav = []; ['fav', 'zuletzt', 'hist', 'pos'].forEach(k => localStorage.removeItem(k)); verlauf();
+  });
+  if (punkt === 'kind') {
+    neu('h2', T('kind'));
+    const zeile = neu('label', 'Face ID', 'karte'), c = document.createElement('input');
+    c.type = 'checkbox'; c.className = 'schalter'; c.checked = !!hole('face');
+    c.onchange = () => { if (!hole('pin')) { c.checked = false; alert(T('erstpin')); } else faceId(c.checked); }; zeile.append(c);
+    if (hole('pin')) {
+      neu('button', T('pinweg'), 'gross').onclick = async () => {
+        if (await pinOk()) { setze('pin', ''); setze('face', ''); einstellungen(); }
+      };
+      return;
+    }
+    const felder = ['neupin', 'best'].map(k => {
+      const f = neu('input', '', 'pinfeld');
+      f.type = 'password'; f.inputMode = 'numeric'; f.maxLength = 4; f.placeholder = T(k); return f;
+    });
+    neu('button', T('sperren'), 'gross an').onclick = async () => {
+      const [x, y] = felder.map(f => f.value);
+      if (!/^\d{4}$/.test(x) || x !== y) { alert(T('falsch')); return; }
+      setze('pin', await hashPin(x)); einstellungen();
+    };
+  }
+}
+const Q = {
+de:['Serienverlauf löschen','Niedrig','Hoch','Extrem','Hinweis: Auf dem iPhone regelt das System den Puffer selbst. Diese Auswahl wird nur gespeichert.','Startet ein Sender nicht, wechsle das Format. Auf dem iPhone funktioniert meist .m3u8, reines .ts nicht.','Bestimmt, wie groß Untertitel erscheinen.','Dies löscht den Film-Wiedergabeverlauf.','Dies löscht den Serien-Wiedergabeverlauf.','Dies löscht Wiedergabeverlauf, Favoriten und Suchverlauf.','Das kann nicht rückgängig gemacht werden. Bist du sicher?','Ja, löschen','Neue PIN (4 Ziffern)','PIN bestätigen','Sperren','PINs müssen 4 gleiche Ziffern sein.'],
+en:['Clear series history','Low','High','Extreme','Note: the iPhone manages buffering itself. This choice is only saved.','If a channel does not start, switch format. iPhone usually needs .m3u8, not plain .ts.','Sets how large subtitles appear.','This deletes your movie history.','This deletes your series history.','This deletes watch history, favorites and searches.','This cannot be undone. Are you sure?','Yes, delete','New PIN (4 digits)','Confirm PIN','Lock','PINs must be 4 matching digits.'],
+tr:['Dizi geçmişini sil','Düşük','Yüksek','Aşırı','Not: iPhone tamponu kendisi yönetir. Seçim yalnızca kaydedilir.','Kanal açılmazsa formatı değiştirin. iPhone genelde .m3u8 ister.','Altyazı boyutunu belirler.','Film izleme geçmişi silinir.','Dizi izleme geçmişi silinir.','İzleme geçmişi, favoriler ve aramalar silinir.','Geri alınamaz. Emin misiniz?','Evet, sil','Yeni PIN (4 rakam)','PIN onayla','Kilitle','PIN 4 aynı rakam dizisi olmalı.'],
+ar:['مسح سجل المسلسلات','منخفض','عالٍ','أقصى','ملاحظة: الآيفون يدير التخزين المؤقت بنفسه. يُحفظ الاختيار فقط.','إذا لم تعمل القناة غيّر الصيغة. الآيفون يحتاج غالباً .m3u8','يحدد حجم الترجمة.','سيتم حذف سجل الأفلام.','سيتم حذف سجل المسلسلات.','سيتم حذف السجل والمفضلة وعمليات البحث.','لا يمكن التراجع. هل أنت متأكد؟','نعم، احذف','رمز جديد (4 أرقام)','تأكيد الرمز','قفل','يجب أن يتطابق الرمزان (4 أرقام).'],
+el:['Διαγραφή ιστορικού σειρών','Χαμηλό','Υψηλό','Ακραίο','Σημείωση: το iPhone διαχειρίζεται το buffer. Η επιλογή απλώς αποθηκεύεται.','Αν δεν ξεκινά το κανάλι, αλλάξτε μορφή. Το iPhone θέλει συνήθως .m3u8','Ορίζει το μέγεθος υποτίτλων.','Διαγράφεται το ιστορικό ταινιών.','Διαγράφεται το ιστορικό σειρών.','Διαγράφονται ιστορικό, αγαπημένα και αναζητήσεις.','Δεν αναιρείται. Είστε σίγουροι;','Ναι, διαγραφή','Νέο PIN (4 ψηφία)','Επιβεβαίωση PIN','Κλείδωμα','Τα PIN πρέπει να ταιριάζουν (4 ψηφία).'],
+fr:['Effacer l’historique séries','Faible','Élevé','Extrême','Remarque : l’iPhone gère lui-même le tampon. Ce choix est seulement enregistré.','Si une chaîne ne démarre pas, changez de format. L’iPhone préfère .m3u8','Définit la taille des sous-titres.','Ceci efface l’historique des films.','Ceci efface l’historique des séries.','Ceci efface historique, favoris et recherches.','Action irréversible. Confirmer ?','Oui, effacer','Nouveau PIN (4 chiffres)','Confirmer le PIN','Verrouiller','Les PIN doivent correspondre (4 chiffres).'],
+it:['Cancella cronologia serie','Basso','Alto','Estremo','Nota: l’iPhone gestisce da sé il buffer. La scelta viene solo salvata.','Se un canale non parte, cambia formato. L’iPhone preferisce .m3u8','Imposta la grandezza dei sottotitoli.','Cancella la cronologia dei film.','Cancella la cronologia delle serie.','Cancella cronologia, preferiti e ricerche.','Non si può annullare. Sei sicuro?','Sì, cancella','Nuovo PIN (4 cifre)','Conferma PIN','Blocca','I PIN devono coincidere (4 cifre).']};
+K.push('serienv','niedrig','hoch','extrem','bufinfo','fmtinfo','subinfo','delfilm','delserie','delcache','sicher','jaweg','neupin','best','sperren','falsch');
+for (const l in Q) L[l].push(...Q[l]);
+const R = {de:['Neu','Kürzlich hinzugefügt','Weiterschauen'], en:['New','Recently added','Continue watching'], tr:['Yeni','Son eklenenler','İzlemeye devam'],
+ ar:['جديد','أضيف مؤخراً','متابعة المشاهدة'], el:['Νέα','Πρόσφατες προσθήκες','Συνέχεια'], fr:['Nouveau','Ajouts récents','Reprendre'], it:['Nuovi','Aggiunti di recente','Continua a guardare']};
+K.push('neuk','kurz','weiter');
+for (const l in R) L[l].push(...R[l]);
+const G = {de:['Keine Programminfo verfügbar','Jetzt','Danach','Lege zuerst unten eine PIN fest.'], en:['No programme info','Now','Next','Set a PIN below first.'], tr:['Program bilgisi yok','Şimdi','Sonraki','Önce aşağıda PIN belirleyin.'],
+ ar:['لا توجد معلومات البرنامج','الآن','التالي','عيّن رمزاً أولاً.'], el:['Δεν υπάρχουν πληροφορίες','Τώρα','Μετά','Ορίστε πρώτα PIN.'], fr:['Aucune info programme','Maintenant','Ensuite','Définissez d’abord un PIN.'], it:['Nessuna info programma','Ora','Dopo','Imposta prima un PIN.']};
+K.push('keinepg','jetzt','danach','erstpin');
+for (const l in G) L[l].push(...G[l]);
+const H = {de:['Deine Testphase ist abgelaufen. Bitte aktiviere dieses Gerät.','Erneut prüfen'], en:['Your trial has ended. Please activate this device.','Check again'], tr:['Deneme süresi bitti. Lütfen cihazı etkinleştirin.','Tekrar kontrol et'],
+ ar:['انتهت الفترة التجريبية. يرجى تفعيل الجهاز.','تحقق مجدداً'], el:['Η δοκιμή έληξε. Ενεργοποιήστε τη συσκευή.','Έλεγχος ξανά'], fr:['Votre essai est terminé. Activez cet appareil.','Revérifier'], it:['La prova è scaduta. Attiva il dispositivo.','Ricontrolla']};
+K.push('gesperrt','nochmal');
+for (const l in H) L[l].push(...H[l]);
+sprache(hole('lang', 'de'));
+pruefe();
+setInterval(pruefe, 60000);
+zeigeListen();
+if (t.value) laden();
+sync();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+</script>
